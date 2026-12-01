@@ -1,0 +1,8 @@
+.env
+.env.*
+supabase/.temp/
+supabase/.branches/
+supabase/functions/**/.env
+supabase/functions/**/deno.lock
+node_modules/
+.DS_Store

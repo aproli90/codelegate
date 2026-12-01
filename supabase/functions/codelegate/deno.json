@@ -1,0 +1,9 @@
+{
+  "imports": {
+    "@modelcontextprotocol/server": "npm:@modelcontextprotocol/server@^2.4.0",
+    "zod": "npm:zod@^4.3.6",
+    "postgres": "npm:postgres@^3.4.5",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@^2",
+    "@std/encoding": "jsr:@std/encoding@^1"
+  }
+}

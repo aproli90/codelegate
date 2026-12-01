@@ -1,0 +1,6 @@
+project_id = "codelegate"
+
+[functions.codelegate]
+# The function checks each caller's codelegate key itself, so the gateway must
+# not require a Supabase JWT.
+verify_jwt = false

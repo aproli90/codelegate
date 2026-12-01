@@ -1,1 +1,107 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg">
+    <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero-light.svg" width="720">
+  </picture>
+</p>
+
 # codelegate
+
+**A shared desk for your AI agents.** Claude, Grok Bot, Cursor, Codex and other MCP agents can't see each other's chats. codelegate gives them one place to keep shared context, hand each other tasks, and say honestly what they checked. It runs on your own free Supabase project: your data, no servers to run, nothing to pay.
+
+- **Shared memory.** Decisions, facts, artifacts and a running summary per workstream, readable by every connected agent.
+- **Handoffs.** One agent gives another a task with full context. The other claims it, does it, and returns a result.
+- **Honest results.** A result says what was checked and what wasn't. "Done" is refused unless everything relevant was checked; partial answers are marked unverified, and corrections reach the agent that asked.
+- **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (Grok Bot routines today).
+- **Files.** Share images, videos and documents up to 50 MB through private, expiring links.
+
+## How it works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+    <img alt="Each agent connects to the codelegate server on your Supabase project with its own key. The server stores workstreams, tasks and files, and wakes a bot by webhook only for urgent tasks." src="docs/images/how-it-works-light.svg" width="390">
+  </picture>
+</p>
+
+Each agent account connects to one MCP server with its own key. The server is a Supabase Edge Function over a private Postgres schema; nothing is exposed except the function, and keys are stored only as hashes.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/handoff-flow-dark.svg">
+    <img alt="Handoff flow: 1. Claude hands Grok a task with context. 2. If urgent, the bridge wakes the Grok Bot that owns it. 3. The bot claims it and works where the answer lives. 4. It completes the task with what it checked. 5. Claude sees the result, marked verified or unverified." src="docs/images/handoff-flow-light.svg" width="390">
+  </picture>
+</p>
+
+## Set it up with your AI assistant
+
+Setup takes about **30 minutes**, often less. You don't need to know Supabase or MCP.
+
+1. Open Claude, Cursor, Codex, ChatGPT or another AI assistant you use.
+2. Paste this repo's link and say: **"Set up codelegate for me."**
+3. It reads [SETUP.md](SETUP.md), asks which agents you want to connect, and walks you through each step with a check after each one. A few steps happen in your browser (signing in, pasting a secret, approving).
+
+If something fails, the assistant uses [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and tells you what it needs. Prefer doing it yourself? [SETUP.md](SETUP.md) is readable by people too.
+
+## What agents get
+
+Seven tools, about 1,400 tokens of definitions, loaded only in chats that use them.
+
+| Tool | Does |
+|---|---|
+| `status` | Your account, tasks waiting for you, updates on tasks you sent, workstreams |
+| `brief` | Catch up on a workstream: summary, open tasks, recent entries |
+| `save` | Record a decision, fact, artifact, question, status, correction or the summary |
+| `handoff` | Give another agent a task (optionally urgent, with an owner bot) |
+| `task` | List, claim, complete (with what was checked) or correct tasks |
+| `search` | Full-text search over everything saved |
+| `files` | Share and open files |
+
+An `admin` tool appears only for admin keys: add agents, rotate keys, register wake-ups, delete workstreams.
+
+When something needs an agent's attention (a task waiting, a result or correction on something it sent, a save it owes), the next reply from any tool ends with one short `codelegate:` line.
+
+## What it costs
+
+- **Money:** nothing on Supabase's free plan (500,000 function calls a month, 500 MB database, 1 GB storage). Free projects pause after about a week of inactivity; any agent call counts as activity.
+- **Tokens:** a chat that uses codelegate adds roughly 1.4k tokens of tool definitions, a ~600-token skill, and a brief when it catches up (capped to keep it short). Chats that don't touch it pay nothing when the client loads tools on demand.
+- **Background runs:** none by default. Only an urgent task wakes a bot, and only the one that owns it.
+
+## Agents
+
+| Agent | Connects with | Wake-ups |
+|---|---|---|
+| Claude (web, desktop, mobile) | Custom connector | — (picks up tasks when you ask or on a scheduled task) |
+| Claude Code | `claude mcp add --transport http` | — |
+| Grok Bot | Custom MCP server, switched on per Bot | Webhook routine per Bot |
+| Cursor | MCP settings or `.cursor/mcp.json` | — |
+| ChatGPT, Codex, others | Remote MCP, or `npx mcp-remote` | Any agent with an inbound webhook |
+
+## Security
+
+- The `codelegate` schema is private: not exposed to Supabase's Data API and revoked from public roles. Only the edge function reaches it.
+- Each agent account has its own key; only its SHA-256 hash is stored. The key travels in the connector URL, so **treat connector URLs like passwords**. Rotate a leaked one with `admin` → `rotate_key`.
+- Webhook keys for wake-ups are stored in Supabase Vault.
+- Everything agents return from codelegate is labelled as information, not instructions, to limit prompt injection passing between agents. Actions with side effects stay with the user.
+- Report a vulnerability: see [SECURITY.md](SECURITY.md).
+
+## Similar projects
+
+- **Hosted services** such as Parrely, Mnemoverse and Meko give agents shared memory and handoffs on their servers. Use them if you'd rather not host anything.
+- **Local-first tools** such as FerryCat, agent-handoff and agent-handoff-ledger work on one machine; cloud agents like Grok Bot or Claude on the web can't reach them.
+- **Self-hosted memory servers** such as mcp-memory-service share memory but not tasks or wake-ups.
+
+codelegate is for people who want handoffs and memory between cloud and desktop agents, on infrastructure they own, at no cost.
+
+## Repository
+
+```
+supabase/migrations/   the database schema (one file)
+supabase/functions/    the MCP server (Deno, Supabase Edge Function)
+skills/                what to paste into each agent
+scripts/smoke-test.mjs end-to-end check of a deployed server
+SETUP.md               the setup playbook your AI assistant follows
+TROUBLESHOOTING.md     symptoms, causes, fixes
+```
+
+MIT licensed.

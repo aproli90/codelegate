@@ -1,0 +1,19 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check the server
+        working-directory: supabase/functions/codelegate
+        run: deno check index.ts
+      - name: Syntax-check the smoke test
+        run: node --check scripts/smoke-test.mjs

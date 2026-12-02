@@ -127,7 +127,22 @@ ICONS = {
 }
 
 
+LOGOS = {'claude', 'grokbot', 'chatgpt'}  # official icons in logos/, used only to name the agent they belong to
+
+
+def logo(s, name, x, y, size):
+    s.clips = getattr(s, 'clips', 0) + 1
+    cid = f'lg{s.clips}'
+    with open(os.path.join(HERE, 'logos', f'{name}.png'), 'rb') as f:
+        b64 = base64.b64encode(f.read()).decode()
+    r = size * 0.22
+    s.add(f'<clipPath id="{cid}"><rect x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" rx="{r:.1f}"/></clipPath>'
+          f'<image href="data:image/png;base64,{b64}" x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" clip-path="url(#{cid})"/>')
+
+
 def icon(s, name, x, y, size, color, width=1.6):
+    if name in LOGOS:
+        return logo(s, name, x, y, size)
     k = size / 24
     s.add(f'<g transform="translate({x:.1f} {y:.1f}) scale({k:.4f})" fill="none" stroke="{s.t[color]}" stroke-width="{width / k:.2f}" '
           f'stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>')
@@ -221,20 +236,67 @@ def mcp_pill(s, cx, cy, w, h, title='codelegate', sub='MCP server', ts=20, ss=14
 
 def hero(theme):
     W, H = 600, 400
-    s = Svg(W, H, theme, 'codelegate: a shared desk for your AI agents',
-            'Claude hands GrokBot a task through the codelegate MCP server, a shared desk between them, and gets back a result marked verified.')
-    s.text(W / 2, 58, 'A shared desk for your AI agents', 32, 'ink', 600, 'middle', spacing=-0.5, maxw=W - 48)
+    s = Svg(W, H, theme, 'codelegate: let each AI agent do what it is best at',
+            'Claude, which plans and writes, hands GrokBot, which works through websites, a task with its full context through the codelegate '
+            'MCP server, and gets back a result marked verified.')
+    s.text(W / 2, 58, 'Let each AI agent do what it’s best at', 30, 'ink', 600, 'middle', spacing=-0.5, maxw=W - 40)
     dots(s, 24, 96, W - 24, H - 24, 20, 1.2)
-    node(s, 24, 154, 176, 88, 'a', 'Claude', 'hands off', 'chat', 21, 16)
-    node(s, W - 200, 154, 176, 88, 'b', 'GrokBot', 'does it', 'cloud', 21, 16)
+    node(s, 24, 154, 176, 88, 'a', 'Claude', 'plans, writes', 'claude', 21, 14.5)
+    node(s, W - 200, 154, 176, 88, 'b', 'GrokBot', 'works the web', 'grokbot', 21, 14.5)
     mcp_pill(s, W / 2, 198, 164, 64, 'codelegate', 'MCP server', 18, 14)
     line(s, f'M204 198 L{W / 2 - 88} 198', 'wake', 2.6)
     line(s, f'M{W / 2 + 86} 198 L{W - 206} 198', 'wake', 2.6)
-    s.text(W / 2, 144, 'task + context', 18, 'accent', 600, 'middle')
+    s.text(W / 2, 144, 'task + full context', 18, 'accent', 600, 'middle')
     line(s, f'M{W - 112} 248 C {W - 112} 300, 112 300, 112 252', 'result-b', 2.6)
     w = 17 * 0.75 + 17 * 1.1 + 17 * 0.4 + measure('Verified', 17, 600) + 17 * 0.75
     badge(s, W / 2 - w / 2, 310, 'ok', 17)
     s.text(W / 2, 374, 'result + what was checked', 18, 'ink-muted', 400, 'middle')
+    return s
+
+
+def mini_agent(s, cx, y, role, name, lg):
+    fill, stroke = {'a': ('agent-a-soft', 'agent-a'), 'b': ('agent-b-soft', 'agent-b')}[role]
+    s.add(f'<rect x="{cx - 42}" y="{y}" width="84" height="96" rx="14" fill="{s.t[fill]}" stroke="{s.t[stroke]}" stroke-width="1.2"/>')
+    logo(s, lg, cx - 20, y + 14, 40)
+    s.text(cx, y + 78, name, 15, 'ink', 600, 'middle', maxw=78)
+
+
+def before_after(theme):
+    W, H = 390, 640
+    s = Svg(W, H, theme, 'Before and after codelegate',
+            'Before: you carry every message between Claude and GrokBot, copying, pasting and explaining again; nine trips and 75 minutes for one '
+            'job. After: Claude hands the task to GrokBot through the codelegate MCP server with its full context; you send one message.')
+    s.text(24, 44, 'Stop being the messenger', 26, 'ink', 600, maxw=W - 48)
+    s.text(24, 72, 'between your AI agents.', 15, 'ink-muted')
+    cxs = [62, 195, 328]
+    for top, label, chip in ((100, 'BEFORE', 'ink'), (366, 'AFTER', 'accent')):
+        s.add(f'<rect x="12" y="{top}" width="366" height="{248}" rx="18" fill="{s.t["surface-raised"]}" stroke="{s.t["line"]}" stroke-width="1.2"/>')
+        cw = measure(label, 12, 600) + 22
+        s.add(f'<rect x="28" y="{top + 16}" width="{cw:.1f}" height="24" rx="12" fill="{s.t[chip]}"/>')
+        s.text(28 + cw / 2, top + 32, label, 12, 'surface' if chip == 'ink' else 'on-accent', 600, 'middle', spacing=1)
+    # before: you in the middle
+    y = 160
+    mini_agent(s, cxs[0], y, 'a', 'Claude', 'claude')
+    mini_agent(s, cxs[2], y, 'b', 'GrokBot', 'grokbot')
+    s.add(f'<circle cx="{cxs[1]}" cy="{y + 40}" r="30" fill="{s.t["ink"]}"/>')
+    s.text(cxs[1], y + 46, 'You', 16, 'surface', 600, 'middle')
+    s.text(cxs[1], y + 92, 'copy, paste,', 13, 'ink-muted', 400, 'middle')
+    s.text(cxs[1], y + 108, 'explain again', 13, 'ink-muted', 400, 'middle')
+    for x0, x1 in ((cxs[0] + 46, cxs[1] - 36), (cxs[1] + 36, cxs[2] - 46)):
+        s.add(f'<path d="M{x0} {y + 40} L{x1} {y + 40}" stroke="{s.t["ink-muted"]}" stroke-width="2" stroke-dasharray="4 5" '
+              f'marker-end="url(#h-ink-muted)" marker-start="url(#h-ink-muted)" fill="none"/>')
+    s.text(195, 318, 'Every question goes through you', 15, 'ink', 600, 'middle', maxw=340)
+    s.text(195, 338, '9 trips · 75 minutes · for one job', 13, 'ink-muted', 400, 'middle')
+    # after: codelegate in the middle
+    y = 426
+    mini_agent(s, cxs[0], y, 'a', 'Claude', 'claude')
+    mini_agent(s, cxs[2], y, 'b', 'GrokBot', 'grokbot')
+    mcp_pill(s, cxs[1], y + 40, 128, 56, 'codelegate', 'MCP server', 14, 11)
+    line(s, f'M{cxs[0] + 46} {y + 40} L{cxs[1] - 68} {y + 40}', 'wake', 2.4)
+    line(s, f'M{cxs[1] + 68} {y + 40} L{cxs[2] - 46} {y + 40}', 'wake', 2.4)
+    s.text(cxs[1], y + 92, 'task + context', 13, 'accent', 600, 'middle')
+    s.text(195, 584, 'You send one message', 15, 'ink', 600, 'middle', maxw=340)
+    s.text(195, 604, 'The agents hand work to each other', 13, 'ink-muted', 400, 'middle')
     return s
 
 
@@ -250,8 +312,8 @@ def how_it_works(theme):
     node(s, xs[0], ny, nw, nh, 'a', 'Claude', None, None, 16)
     node(s, xs[1], ny, nw, nh, 'n', 'Cursor', None, None, 16)
     node(s, xs[2], ny, nw, nh, 'b', 'GrokBot', None, None, 16)
-    for x, nm in zip(xs, ['chat', 'code', 'cloud']):
-        icon(s, nm, x + nw - 30, ny + 12, 18, {'chat': 'agent-a', 'code': 'ink', 'cloud': 'agent-b'}[nm])
+    for x, nm in zip(xs, ['claude', 'code', 'grokbot']):
+        icon(s, nm, x + nw - 32, ny + 10, 22, 'ink')
     for x in xs:
         s.text(x + 14, ny + nh - 16, 'own key', 13, 'ink-muted')
     for x in xs[:2]:
@@ -290,7 +352,8 @@ def flow(theme, title, subtitle, desc, steps, badge_on_last=True):
         dash = ' stroke-dasharray="6 5"' if role in 'wq' else ''
         s.add(f'<rect x="64" y="{y}" width="302" height="{ch}" rx="12" fill="{s.t[fill]}" stroke="{s.t[stroke]}" stroke-width="1.3"{dash}/>')
         disc(s, 36, y + ch / 2, 14, i + 1, 14)
-        icon(s, ic, 80, y + 18, 20, {'a': 'agent-a', 'b': 'agent-b', 'w': 'accent', 'q': 'ink-muted'}[role])
+        ic = {'chat': 'claude', 'cloud': 'grokbot'}.get(ic, ic)
+        icon(s, ic, 80, y + 18 - (1 if ic in LOGOS else 0), 22 if ic in LOGOS else 20, {'a': 'agent-a', 'b': 'agent-b', 'w': 'accent', 'q': 'ink-muted'}[role])
         s.text(110, y + 34, t, 17, 'ink', 600, maxw=366 - 14 - 110)
         s.text(80, y + 60, sub, 13.5, 'ink-muted', maxw=366 - 14 - 80)
         if i < len(steps) - 1:
@@ -332,17 +395,17 @@ def social(theme):
     W, H = 1280, 640
     s = Svg(W, H, theme, 'codelegate', 'codelegate: a shared desk for your AI agents, as an MCP server. Open source, free on Supabase.', card=False)
     s.text(80, 250, 'codelegate', 96, 'ink', 600, spacing=-2)
-    s.text(80, 312, 'A shared desk for your AI agents', 34, 'ink', 400)
-    s.text(80, 362, 'Handoffs, shared memory and honest results', 24, 'ink-muted')
-    s.text(80, 396, 'between Claude, GrokBot, Cursor and more.', 24, 'ink-muted')
+    s.text(80, 312, 'Let each AI agent do what it’s best at', 34, 'ink', 400)
+    s.text(80, 362, 'Agents hand each other tasks with the full context,', 24, 'ink-muted')
+    s.text(80, 396, 'so you stop being the messenger.', 24, 'ink-muted')
     s.text(80, 520, 'Open source MCP server  ·  your own free Supabase', 22, 'ink-muted', 600)
     dots(s, 700, 60, 1220, 580, 22, 1.4)
     s.add(f'<rect x="760" y="96" width="400" height="448" rx="28" fill="{s.t["surface-raised"]}" stroke="{s.t["line"]}" stroke-width="1.5"/>')
-    node(s, 800, 136, 320, 96, 'a', 'Claude', 'hands off a task', 'chat', 26, 18, 16)
+    node(s, 800, 136, 320, 96, 'a', 'Claude', 'plans, hands off', 'claude', 26, 18, 16)
     s.add(f'<rect x="830" y="262" width="260" height="76" rx="38" fill="{s.t["accent"]}"/>')
     s.text(960, 298, 'codelegate', 26, 'on-accent', 600, 'middle')
     s.text(960, 324, 'MCP server', 17, 'on-accent', 400, 'middle')
-    node(s, 800, 368, 320, 96, 'b', 'GrokBot', 'claims, does, reports', 'cloud', 26, 18, 16)
+    node(s, 800, 368, 320, 96, 'b', 'GrokBot', 'does it, reports', 'grokbot', 26, 18, 16)
     line(s, 'M960 236 L960 256', 'tool', 3)
     line(s, 'M960 342 L960 362', 'tool', 3)
     w = 17 * 0.75 + 17 * 1.1 + 17 * 0.4 + measure('Verified', 17, 600) + 17 * 0.75
@@ -350,7 +413,7 @@ def social(theme):
     return s
 
 
-IMAGES = {'hero': hero, 'how-it-works': how_it_works, 'handoff-to-grokbot': handoff_to_grokbot,
+IMAGES = {'hero': hero, 'before-after': before_after, 'how-it-works': how_it_works, 'handoff-to-grokbot': handoff_to_grokbot,
           'handoff-to-claude': handoff_to_claude, 'social': social}
 
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="codelegate: Claude and GrokBot on either side of one shared desk, handing each other tasks" src="docs/images/hero.svg" width="600">
+  <img alt="Let each AI agent do what it's best at: Claude, which plans and writes, hands GrokBot, which works the web, a task with its full context through the codelegate MCP server, and gets back a verified result" src="docs/images/hero.svg" width="600">
 </p>
 
 # codelegate
@@ -11,6 +11,14 @@
 - **Honest results.** A result says what was checked and what wasn't. "Done" is refused unless everything relevant was checked; partial answers are marked unverified, and corrections reach the agent that asked.
 - **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (GrokBot routines today). You choose the trade-off per account (see below).
 - **Files.** Share images, videos and documents up to 50 MB through private, expiring links.
+
+## Why
+
+<p align="center">
+  <img alt="Before: you carry every message between Claude and GrokBot, copying, pasting and explaining again; nine trips and 75 minutes for one job. After: Claude hands the task to GrokBot through the codelegate MCP server with its full context; you send one message." src="docs/images/before-after.svg" width="390">
+</p>
+
+Each agent is good at different work: Claude at planning, writing and analysis; GrokBot at working through websites and apps on its own cloud computer. Without a shared desk, you are the one carrying context between them.
 
 ## How it works
 

@@ -105,7 +105,7 @@ class Svg:
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" role="img">'
                 f'<title>{escape(self.title)}</title><desc>{escape(self.desc)}</desc>'
                 f'<defs><style>{"".join(faces)}</style>{markers}</defs>'
-                (f'<rect width="{self.w}" height="{self.h}" rx="16" fill="{t["surface"]}" stroke="{t["line"]}" stroke-width="1"/>' if self.card
+                + (f'<rect width="{self.w}" height="{self.h}" rx="16" fill="{t["surface"]}" stroke="{t["line"]}" stroke-width="1"/>' if self.card
                  else f'<rect width="{self.w}" height="{self.h}" fill="{t["surface"]}"/>')
                 + ''.join(self.body) + '</svg>')
 

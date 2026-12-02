@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg">
-    <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero-light.svg" width="600">
-  </picture>
+  <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero.svg" width="600">
 </p>
 
 # codelegate
@@ -18,19 +15,13 @@
 ## How it works
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
-    <img alt="Each agent connects to the codelegate server on your Supabase project with its own key. The server stores workstreams, tasks and files, and wakes a bot by webhook only for urgent tasks." src="docs/images/how-it-works-light.svg" width="390">
-  </picture>
+  <img alt="Each agent connects to the codelegate server on your Supabase project with its own key. The server stores workstreams, tasks and files, and wakes a bot by webhook only for urgent tasks." src="docs/images/how-it-works.svg" width="390">
 </p>
 
 Each agent account connects to one MCP server with its own key. The server is a Supabase Edge Function over a private Postgres schema; nothing is exposed except the function, and keys are stored only as hashes.
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/handoff-flow-dark.svg">
-    <img alt="Handoff flow: 1. Claude hands Grok a task with context. 2. If urgent, the bridge wakes the Grok Bot that owns it. 3. The bot claims it and works where the answer lives. 4. It completes the task with what it checked. 5. Claude sees the result, marked verified or unverified." src="docs/images/handoff-flow-light.svg" width="390">
-  </picture>
+  <img alt="Handoff flow: 1. Claude hands Grok a task with context. 2. If urgent, the bridge wakes the Grok Bot that owns it. 3. The bot claims it and works where the answer lives. 4. It completes the task with what it checked. 5. Claude sees the result, marked verified or unverified." src="docs/images/handoff-flow.svg" width="390">
 </p>
 
 ## Set it up with your AI assistant

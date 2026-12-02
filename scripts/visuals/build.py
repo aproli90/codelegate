@@ -2,9 +2,9 @@
 
     python3 scripts/visuals/build.py            # writes docs/images/*.svg
     python3 scripts/visuals/build.py --preview /tmp/previews   # also 2x PNG previews (needs Chrome)
-    python3 scripts/visuals/build.py --social   # also docs/images/social-*.png for GitHub's social preview
+    python3 scripts/visuals/build.py --social   # also docs/images/social.png for GitHub's social preview
 
-Every image is drawn once per theme (light, dark). Text is set in Geist, subset and
+Every image uses the light theme (the brand's choice for all visuals; pass --theme dark to try the other). Text is set in Geist, subset and
 embedded in each SVG, so images look the same on GitHub, on phones and in social posts.
 Needs: fonttools, brotli (pip install fonttools brotli). Geist is under the SIL OFL (fonts/OFL.txt).
 """
@@ -61,8 +61,8 @@ def measure(text, size, weight=400, family='sans'):
 class Svg:
     """Collects elements and the characters used per font, then embeds subset fonts."""
 
-    def __init__(self, w, h, theme, title, desc):
-        self.w, self.h, self.t = w, h, THEMES[theme]
+    def __init__(self, w, h, theme, title, desc, card=True):
+        self.w, self.h, self.t, self.card = w, h, THEMES[theme], card
         self.title, self.desc = title, desc
         self.body = []
         self.used = {k: set() for k in FONT_FILES}
@@ -105,7 +105,8 @@ class Svg:
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" role="img">'
                 f'<title>{escape(self.title)}</title><desc>{escape(self.desc)}</desc>'
                 f'<defs><style>{"".join(faces)}</style>{markers}</defs>'
-                f'<rect width="{self.w}" height="{self.h}" fill="{t["surface"]}"/>'
+                (f'<rect width="{self.w}" height="{self.h}" rx="16" fill="{t["surface"]}" stroke="{t["line"]}" stroke-width="1"/>' if self.card
+                 else f'<rect width="{self.w}" height="{self.h}" fill="{t["surface"]}"/>')
                 + ''.join(self.body) + '</svg>')
 
 
@@ -315,7 +316,7 @@ def handoff_flow(theme):
 
 def social(theme):
     W, H = 1280, 640
-    s = Svg(W, H, theme, 'codelegate', 'codelegate: a shared desk for your AI agents. Open source, free on Supabase.')
+    s = Svg(W, H, theme, 'codelegate', 'codelegate: a shared desk for your AI agents. Open source, free on Supabase.', card=False)
     # left: words
     s.text(80, 250, 'codelegate', 96, 'ink', 600, spacing=-2)
     s.text(80, 312, 'A shared desk for your AI agents', 34, 'ink', 400)
@@ -342,12 +343,12 @@ IMAGES = {'hero': hero, 'how-it-works': how_it_works, 'handoff-flow': handoff_fl
 def main():
     os.makedirs(OUT, exist_ok=True)
     written = []
+    theme = sys.argv[sys.argv.index('--theme') + 1] if '--theme' in sys.argv else 'light'
     for name, fn in IMAGES.items():
-        for theme in THEMES:
-            path = os.path.join(OUT, f'{name}-{theme}.svg')
-            with open(path, 'w') as f:
-                f.write(fn(theme).render())
-            written.append(path)
+        path = os.path.join(OUT, f'{name}.svg')
+        with open(path, 'w') as f:
+            f.write(fn(theme).render())
+        written.append(path)
     # --preview DIR: 2x PNGs of every image, for review. --social: the GitHub social preview PNGs (1280x640).
     jobs = []
     if '--preview' in sys.argv:
@@ -355,7 +356,7 @@ def main():
         os.makedirs(out, exist_ok=True)
         jobs += [(p, os.path.join(out, os.path.basename(p)[:-4] + '.png'), 2) for p in written]
     if '--social' in sys.argv:
-        jobs += [(p, p[:-4] + '.png', 1) for p in written if os.path.basename(p).startswith('social-')]
+        jobs += [(p, p[:-4] + '.png', 1) for p in written if os.path.basename(p).startswith('social')]
     for src, png, scale in jobs:
         with open(src) as f:
             head = f.read(400)

@@ -236,7 +236,7 @@ export function registerTools(server: McpServer, me: Me) {
     'save',
     {
       description:
-        'Record what the other agents should know, written to make sense without your chat. kind "summary" replaces the workstream summary ' +
+        'Record what the other agents should know, written to make sense without your chat. kind "fact" includes findings (cause, evidence, what is unknown). "summary" replaces the workstream summary ' +
         '(goal, state, decisions, next steps; keep what is still true). "correction" fixes an earlier entry. Creates the workstream if new.',
       inputSchema: z.object({
         workstream: wsSlug,

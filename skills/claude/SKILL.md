@@ -14,7 +14,9 @@ The user's other agents cannot see this chat; codelegate is our only shared memo
 1. a decision the user and I settle (kind decision, with the reason);
 2. an artifact finished or shared (kind artifact, with its link);
 3. before a handoff or a topic switch (kind status);
-4. wrap-up: kind status, then kind summary (brief first; keep what is still true).
+4. wrap-up: kind status, then kind summary (brief first; keep what is still true);
+5. a finding: when I find why something broke or learn something non-obvious while debugging or researching (kind fact: the finding, the evidence, what is still unknown).
+When the user says "save", "remember" or "note this", save it to codelegate too. Use the project's workstream; `save` creates it if new.
 A "checkpoint due" notice means do it now. If something I saved was wrong, save kind correction.
 
 **Handing off** — `handoff` when another agent is better placed (GrokBot: websites and apps on its cloud computer, X and live search, long background work). Context must carry the goal, constraints, links, what is done and what "done" means. Set `owner` to the bot or chat that holds the answer when known. Set `urgent` only when the user wants it done now (it costs the other side a run); otherwise it waits in the queue. Tell the user.

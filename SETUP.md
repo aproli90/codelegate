@@ -17,9 +17,10 @@ Ask these together, in one message (use a form or multiple-choice card if your i
 
 1. **Which agents do you want to connect?** For example: Claude (claude.ai or desktop), Claude Code, Grok Bot, Cursor, ChatGPT, Codex, other. At least two.
 2. **For each, how many accounts?** (Two Claude accounts means two separate connections.)
-3. **Grok Bot only: which Bots should work with the other agents, and which of them should be woken for urgent tasks?** The connector can be switched on per Bot; Bots without it pay nothing.
-4. **How can I reach Supabase?** a) I have a Supabase connector/MCP tool, b) I can run commands in a terminal, c) neither (the person will click through the dashboard with your guidance).
-5. **Do you already have a free Supabase project for this, or should we make one?** Recommend a new free project used only for codelegate, so agent data never sits next to app data.
+3. **Grok Bot only: which Bots should work with the other agents, and which of them should be woken for urgent tasks?** (Grok Bot connectors are account-wide, so every Bot can use the tools; only the Bots you name get the skill and, if you want, a wake-up routine.)
+4. **How eagerly should tasks wake an agent?** Explain the trade-off in one line each and ask per wakeable account: `never` (tasks wait until the person next talks to that agent; zero background runs), `urgent` (default: only tasks marked urgent wake the owning bot), `always` (every task wakes the owning bot; one run per task).
+5. **How can I reach Supabase?** a) I have a Supabase connector/MCP tool, b) I can run commands in a terminal, c) neither (the person will click through the dashboard with your guidance).
+6. **Do you already have a free Supabase project for this, or should we make one?** Recommend a new free project used only for codelegate, so agent data never sits next to app data.
 
 Write their answers down as your plan and show it back in two or three lines.
 
@@ -86,15 +87,16 @@ Do these one agent at a time, with the person. After each, run its check.
 3. **Check:** `/mcp` lists codelegate as connected; ask "call codelegate status".
 
 ### Grok Bot
-1. Connector: send the Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or grok.com/connectors → New Connector → Custom. Switch it on **only for the Bots from Step 0**.
-2. Skill: send each of those Bots "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md).
+1. Connector: send any Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or use Connect apps in the sidebar. Connectors are account-wide: every Bot on the account can then use it, including Bots created later. Nothing to repeat per Bot.
+2. Skill: send each Bot chosen in Step 0 "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md).
 3. Urgent wake-ups (optional, only for Bots chosen in Step 0): on each such Bot, send "Create this routine, exactly as written:" followed by [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), and "Show me the routine's webhook URL; do not print its key."
 4. Register each routine. The person copies the routine's **key** from the Bot's routine panel (the Bot cannot read it), then either runs in SQL:
    ```sql
    select codelegate.set_wake('grok-main', '<Bot name>', '<webhook URL>', '<webhook key>', true);  -- true = default Bot for this account
    ```
    or gives it to an assistant connected with the admin URL (`admin` tool, action `set_wake`). Use the Bot's real name: handoffs whose `owner` matches it wake that Bot.
-5. **Check:** the Bot's `status` call answers "You are grok-main (grok)", and its account line lists the wakeable Bots.
+5. Wake mode: if the person chose something other than `urgent` in Step 0, set it: `update codelegate.participants set wake_mode = '<never|always>' where name = 'grok-main';` (or `admin` → `set_mode`).
+6. **Check:** the Bot's `status` call answers "You are grok-main (grok)", and its account line lists the Bots and when they are woken.
 
 ### Cursor
 1. Settings → MCP → Add new MCP server, type HTTP/Streamable HTTP, URL = its connector URL (or add `{"mcpServers":{"codelegate":{"url":"<connector URL>"}}}` to `.cursor/mcp.json`).

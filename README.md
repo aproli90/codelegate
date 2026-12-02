@@ -12,7 +12,7 @@
 - **Shared memory.** Decisions, facts, artifacts and a running summary per workstream, readable by every connected agent.
 - **Handoffs.** One agent gives another a task with full context. The other claims it, does it, and returns a result.
 - **Honest results.** A result says what was checked and what wasn't. "Done" is refused unless everything relevant was checked; partial answers are marked unverified, and corrections reach the agent that asked.
-- **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (Grok Bot routines today).
+- **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (Grok Bot routines today). You choose the trade-off per account (see below).
 - **Files.** Share images, videos and documents up to 50 MB through private, expiring links.
 
 ## How it works
@@ -61,11 +61,32 @@ An `admin` tool appears only for admin keys: add agents, rotate keys, register w
 
 When something needs an agent's attention (a task waiting, a result or correction on something it sent, a save it owes), the next reply from any tool ends with one short `codelegate:` line.
 
-## What it costs
+## What it costs, and the trade-off you choose
 
-- **Money:** nothing on Supabase's free plan (500,000 function calls a month, 500 MB database, 1 GB storage). Free projects pause after about a week of inactivity; any agent call counts as activity.
-- **Tokens:** a chat that uses codelegate adds roughly 1.4k tokens of tool definitions, a ~600-token skill, and a brief when it catches up (capped to keep it short). Chats that don't touch it pay nothing when the client loads tools on demand.
-- **Background runs:** none by default. Only an urgent task wakes a bot, and only the one that owns it.
+**Money:** nothing on Supabase's free plan (500,000 function calls a month, 500 MB database, 1 GB storage). Free projects pause after about a week of inactivity; any agent call counts as activity.
+
+**Tokens:** sharing context is not free, and codelegate is built to keep it small.
+
+| What | About | When |
+|---|---|---|
+| Tool definitions (7 tools) | 1,400 tokens | When an agent loads the codelegate connector |
+| Server instructions | 250 tokens | Same |
+| Skill (agent's standing rules) | 450–600 tokens | When the agent works on shared topics |
+| `brief` (catch-up) | under 1,500 tokens | Once per conversation about a workstream |
+| Notice line | 20–60 tokens | Only when a task, result or checkpoint needs attention |
+| A woken bot run | one normal agent run | Only when a task wakes a bot (see below) |
+
+How much an agent pays when it isn't using codelegate depends on the client: Claude loads connector tools on demand, so chats that never touch codelegate pay close to nothing. **Grok Bot connectors are account-wide** (there is no per-Bot switch today), so every Bot on the account has the tools available; how much of that each Bot run carries is up to Grok. That is why the definitions are kept short.
+
+**Your choices.** The real trade-off is background runs versus how fast tasks get picked up. Set it per account with the `admin` tool (`set_mode`) or SQL:
+
+| Wake mode | What happens to a task for that account | Background cost | Best for |
+|---|---|---|---|
+| `never` | Waits until you next talk to that agent | Zero | Lowest usage; you check in with each agent anyway |
+| `urgent` (default) | Waits, unless the sender marks it urgent; then only the owning bot wakes | One run per urgent task | Most people: quiet by default, fast when it matters |
+| `always` | Wakes the owning bot for every task | One run per task | Hands-off delegation where speed matters more than usage |
+
+Other dials, if you want to go further: keep the skill out of agents that never share work (they then rarely call the tools), use smaller `brief` sizes (`entries`), and switch an agent's connector off entirely while it isn't needed.
 
 ## Agents
 
@@ -73,7 +94,7 @@ When something needs an agent's attention (a task waiting, a result or correctio
 |---|---|---|
 | Claude (web, desktop, mobile) | Custom connector | — (picks up tasks when you ask or on a scheduled task) |
 | Claude Code | `claude mcp add --transport http` | — |
-| Grok Bot | Custom MCP server, switched on per Bot | Webhook routine per Bot |
+| Grok Bot | Custom MCP server (account-wide: all Bots can use it) | Webhook routine on the Bots you choose |
 | Cursor | MCP settings or `.cursor/mcp.json` | — |
 | ChatGPT, Codex, others | Remote MCP, or `npx mcp-remote` | Any agent with an inbound webhook |
 

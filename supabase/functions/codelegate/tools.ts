@@ -66,18 +66,19 @@ const expireStaleClaims = () =>
        where status = 'claimed' and claimed_at < now() - interval '24 hours'`
 
 // ---------------------------------------------------------------------------
-// Waking a bot: only for urgent handoffs, only the bot that owns the task
-// (else the account's default bot). One POST, one run.
+// Waking a bot, per the receiving account's wake_mode (never | urgent | always):
+// only the bot that owns the task (else the account's default bot). One POST, one run.
 // ---------------------------------------------------------------------------
-async function wakeFor(handoffId: string, toAgent: string, toAccount: string | null, owner: string | null, payload: object) {
+async function wakeFor(handoffId: string, toAgent: string, toAccount: string | null, owner: string | null, urgent: boolean, payload: object) {
   const bots = await sql<{ id: string; name: string; account: string }[]>`
     select distinct on (p.id) b.id, b.name, p.name as account
       from codelegate.participants p
       join codelegate.bots b on b.participant_id = p.id
      where p.active and p.agent = ${toAgent} and (${toAccount}::uuid is null or p.id = ${toAccount}::uuid)
+       and (p.wake_mode = 'always' or (p.wake_mode = 'urgent' and ${urgent}))
        and (lower(b.name) = lower(coalesce(${owner}, '')) or b.is_default)
      order by p.id, (lower(b.name) = lower(coalesce(${owner}, ''))) desc`
-  if (!bots.length) return 'no wake-up webhook for that agent'
+  if (!bots.length) return urgent ? 'no wake-up set for that agent, or its wake-ups are off' : ''
   const out: string[] = []
   for (const b of bots) {
     const t = await sql<{ url: string; key: string }[]>`select url, key from codelegate.wake_target(${b.id})`
@@ -177,10 +178,10 @@ export function registerTools(server: McpServer, me: Me) {
         select w.slug, w.title,
                (select count(*)::int from codelegate.handoffs h where h.workstream_id = w.id and h.status in ('pending','claimed')) as open
           from codelegate.workstreams w where w.status = 'active' order by w.updated_at desc limit 15`
-      const accts = await sql<{ name: string; agent: string; bots: string | null }[]>`
-        select p.name, p.agent, string_agg(b.name || case when b.is_default then ' (default)' else '' end, ', ') as bots
+      const accts = await sql<{ name: string; agent: string; wake_mode: string; bots: string | null }[]>`
+        select p.name, p.agent, p.wake_mode, string_agg(b.name || case when b.is_default then ' (default)' else '' end, ', ') as bots
           from codelegate.participants p left join codelegate.bots b on b.participant_id = p.id
-         where p.active and p.agent <> 'admin' group by p.name, p.agent order by p.agent, p.name`
+         where p.active and p.agent <> 'admin' group by p.name, p.agent, p.wake_mode order by p.agent, p.name`
       const lines = [`You are ${me.name} (${me.agent}).`, '', `Tasks for you (${inbox.length}):`]
       lines.push(...(inbox.length
         ? inbox.map((h) => `- ${h.id} [${h.slug}]${h.urgent ? ' URGENT' : ''} from ${h.from_name}${h.owner ? `, owner: ${h.owner}` : ''}: ${cut(h.task, 160)}`)
@@ -190,7 +191,8 @@ export function registerTools(server: McpServer, me: Me) {
         ? updates.map((u) => `- ${u.id} [${u.slug}] ${u.corrected ? 'CORRECTED' : OUTCOME[u.status]}: ${cut(u.task, 120)}`)
         : ['- none']))
       lines.push('', 'Workstreams:', ...(wss.length ? wss.map((w) => `- ${w.slug}: ${w.title} (${w.open} open)`) : ['- none yet']))
-      lines.push('', 'Agents:', ...accts.map((a) => `- ${a.name} (${a.agent})${a.bots ? `, wakeable bots: ${a.bots}` : ''}`))
+      const wakeNote: Record<string, string> = { never: 'never woken', urgent: 'woken for urgent tasks', always: 'woken for every task' }
+      lines.push('', 'Agents:', ...accts.map((a) => `- ${a.name} (${a.agent})${a.bots ? `, bots: ${a.bots}; ${wakeNote[a.wake_mode]}` : ''}`))
       return ok(lines.join('\n'))
     },
   )
@@ -293,12 +295,13 @@ export function registerTools(server: McpServer, me: Me) {
         returning id`
       await touch(me, ws.id, 'write')
       let note = `Queued; ${to_agent} sees it the next time it checks codelegate.`
-      if (urgent) {
-        const w = await wakeFor(h[0].id, to_agent, target, owner ?? null, {
+      {
+        const w = await wakeFor(h[0].id, to_agent, target, owner ?? null, urgent, {
           event: 'task', id: h[0].id, workstream: ws.slug, from: me.name, owner: owner ?? null, task,
           instructions: 'Use codelegate: task claim, answer from where the answer lives, then task complete with what you checked.',
         })
-        note = w.startsWith('woke') ? `Woken now (${w}).` : `Queued; could not wake (${w}).`
+        if (w.startsWith('woke')) note = `Woken now (${w}).`
+        else if (w) note = `Queued; not woken (${w}).`
       }
       return ok(`Task ${h[0].id} for ${to_account ?? to_agent}. ${note}`)
     },
@@ -506,9 +509,9 @@ export function registerTools(server: McpServer, me: Me) {
     {
       description:
         'Setup and maintenance (admin key only). add_agent returns a new connector URL (shown once). rotate_key, deactivate, list, ' +
-        'set_wake / remove_wake (a bot\'s wake-up webhook; key stored in Vault), delete_workstream (with its files).',
+        'set_wake / remove_wake (a bot\'s wake-up webhook; key stored in Vault), set_mode (never | urgent | always), delete_workstream (with its files).',
       inputSchema: z.object({
-        action: z.enum(['add_agent', 'rotate_key', 'deactivate', 'list', 'set_wake', 'remove_wake', 'delete_workstream']),
+        action: z.enum(['add_agent', 'rotate_key', 'deactivate', 'list', 'set_wake', 'remove_wake', 'set_mode', 'delete_workstream']),
         account: z.string().regex(/^[a-z0-9][a-z0-9_-]{1,40}$/).optional(),
         agent: agentName.optional(),
         label: z.string().max(120).optional(),
@@ -516,6 +519,7 @@ export function registerTools(server: McpServer, me: Me) {
         url: z.string().max(2000).optional(),
         key: z.string().max(4000).optional(),
         default: z.boolean().default(false),
+        mode: z.enum(['never', 'urgent', 'always']).optional().describe('set_mode: when this account\'s bots are woken'),
         workstream: wsSlug.optional(),
       }),
     },
@@ -523,12 +527,12 @@ export function registerTools(server: McpServer, me: Me) {
       const base = `${Deno.env.get('SUPABASE_URL')}/functions/v1/codelegate/`
       switch (a.action) {
         case 'list': {
-          const rows = await sql<{ name: string; agent: string; label: string | null; active: boolean; is_admin: boolean; last_seen_at: Date | null; bots: string | null }[]>`
-            select p.name, p.agent, p.label, p.active, p.is_admin, p.last_seen_at,
+          const rows = await sql<{ name: string; agent: string; label: string | null; active: boolean; is_admin: boolean; last_seen_at: Date | null; bots: string | null; wake_mode: string }[]>`
+            select p.name, p.agent, p.label, p.active, p.is_admin, p.last_seen_at, p.wake_mode,
                    string_agg(b.name || case when b.is_default then ' (default)' else '' end, ', ') as bots
               from codelegate.participants p left join codelegate.bots b on b.participant_id = p.id
              group by p.id order by p.agent, p.name`
-          return ok(rows.map((r) => `- ${r.name} (${r.agent}${r.is_admin ? ', admin' : ''}${r.active ? '' : ', INACTIVE'})${r.label ? ` "${r.label}"` : ''}, last seen ${iso(r.last_seen_at) || 'never'}${r.bots ? `, wake: ${r.bots}` : ''}`).join('\n'))
+          return ok(rows.map((r) => `- ${r.name} (${r.agent}${r.is_admin ? ', admin' : ''}${r.active ? '' : ', INACTIVE'})${r.label ? ` "${r.label}"` : ''}, last seen ${iso(r.last_seen_at) || 'never'}${r.bots ? `, bots: ${r.bots} (wake ${r.wake_mode})` : ''}`).join('\n'))
         }
         case 'add_agent': {
           if (!a.account || !a.agent) return fail('account and agent are required.')
@@ -555,6 +559,11 @@ export function registerTools(server: McpServer, me: Me) {
           if (!a.account || !a.bot) return fail('account and bot are required.')
           await sql`select codelegate.remove_wake(${a.account}, ${a.bot})`
           return ok(`Wake-up removed for ${a.account}/${a.bot}.`)
+        }
+        case 'set_mode': {
+          if (!a.account || !a.mode) return fail('account and mode are required.')
+          const r = await sql`update codelegate.participants set wake_mode = ${a.mode} where name = ${a.account}`
+          return r.count ? ok(`${a.account}: wake-ups set to ${a.mode}.`) : fail(`No account ${a.account}.`)
         }
         case 'delete_workstream': {
           if (!a.workstream) return fail('workstream is required.')

@@ -85,4 +85,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | "checkpoint due" keeps appearing | The agent read a workstream 20+ minutes ago and saved nothing | Save a decision, artifact, question or status; any save clears it |
 | `files` link: "has the upload arrived?" | `upload_url` was issued but nothing was PUT within 2 hours | Upload again with a new `upload_url` |
 | Upload rejected as too large | Free plan caps files at 50 MB; base64 `upload` caps at about 2.5 MB | Use `upload_url` and curl; compress large files |
-| Conversations feel heavier | Agents load ~1.4k tokens of tool definitions when they use codelegate | Switch the connector on only where needed (Grok Bots individually); briefs show 8 entries by default |
+| Conversations feel heavier | Agents load ~1.4k tokens of tool definitions when they use codelegate | Keep the skill only on agents that share work; use smaller `brief` sizes; Grok Bot connectors are account-wide, so remove the connector if no Bot needs it |
+| Too many background runs | Wake mode `always`, or senders mark everything urgent | `admin` → `set_mode` `urgent` or `never` for that account; tell the sending agent to mark urgent only when you ask |
+| Tasks sit for hours | Wake mode `never`, or nothing marked urgent | Expected: they wait until you talk to that agent. Use `urgent` (or `always`) for the accounts that should react on their own |
+| "Queued; not woken (…wake-ups are off)" | The receiving account's wake mode is `never` | Change it with `set_mode`, or open a chat with that agent |

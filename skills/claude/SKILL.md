@@ -1,6 +1,6 @@
 ---
 name: codelegate
-description: Shared desk and task handoffs with the user's other AI agents (GrokBot, Cursor, Codex...) through the codelegate connector. Use when the user mentions another agent, a handoff, a shared workstream, codelegate, or asks to check tasks.
+description: Shared desk and task handoffs with the user's other AI agents (GrokBot, Cursor, Codex...) through the codelegate connector. Use when the user mentions another agent, a handoff, a shared workstream or codelegate, asks to check tasks, asks to save, remember or note something, or when debugging or research turns up a finding.
 ---
 
 The user's other agents cannot see this chat; codelegate is our only shared memory. Several bots or chats may share one account, so read the "by" label on what others wrote and fill `by` with "Claude (<topic> chat)" on what I write.

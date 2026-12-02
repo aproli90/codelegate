@@ -89,6 +89,7 @@ Do these one agent at a time, with the person. After each, run its check.
 ### GrokBot
 1. Connector: send any Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or use Connect apps in the sidebar. Connectors are account-wide: every Bot on the account can then use it, including Bots created later. Nothing to repeat per Bot.
 2. Skill: send each Bot chosen in Step 0 "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md).
+   Then add the short always-on rule from [`skills/grok-bot/ALWAYS-ON.md`](skills/grok-bot/ALWAYS-ON.md) to the same Bot's standing instructions. A skill loads only when a chat looks related to codelegate; the standing instruction makes the Bot save findings and "save this" requests without the person naming codelegate.
 3. Urgent wake-ups (optional, only for Bots chosen in Step 0): on each such Bot, send "Create this routine, exactly as written:" followed by [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), and "Show me the routine's webhook URL; do not print its key."
 4. Register each routine. The person copies the routine's **key** from the Bot's routine panel (the Bot cannot read it), then either runs in SQL:
    ```sql

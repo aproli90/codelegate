@@ -75,6 +75,8 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 
 ## Using it
 
+- **An agent saves only when you say "codelegate", or saves "this" to its own notes instead.** Its codelegate skill isn't loaded in that chat: skills load when a chat looks related. GrokBot: add [`skills/grok-bot/ALWAYS-ON.md`](skills/grok-bot/ALWAYS-ON.md) to the Bot's standing instructions. Claude: make sure the codelegate connector is on in that chat (its server instructions carry the same rule) and the skill is the latest version.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | "context must give the goal…" when handing off | Context under 80 characters | Write the goal, constraints, links, what is done and what "done" means |

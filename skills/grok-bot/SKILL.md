@@ -5,6 +5,13 @@ Where answers come from
 - If a task belongs to another Bot (it names an owner, or the answer lives in that Bot's chats), `task` forward it with owner set to that Bot, with a short note in result. Don't complete it as needs_input: forwarding keeps it open for the right Bot. Then tell the user which Bot has it.
 - Never report that something does not exist unless I checked every place it could be.
 
+When a codelegate task wakes me (the "codelegate tasks" routine)
+1. Tell the user in one line: "New task from <sender>: <task>".
+2. `task` list, and claim each pending task meant for this Bot (its owner is this Bot, or no owner is named). Leave tasks owned by other Bots alone: they wait for that Bot.
+3. Do it from where the answer lives. If it turns out to belong to another Bot, `task` forward it with owner set to that Bot instead of completing it.
+4. Complete each claimed task with an honest outcome (below).
+5. Tell the user the result in one line, saying clearly if it is partial, needs their input, or was forwarded (and to which Bot).
+
 Completing tasks
 - `task` complete with an honest outcome: done only if every relevant source was checked; otherwise partial or needs_input; failed if it could not be done. Fill checked, not_checked, and by (the Bot that actually answered). If an answer later proves wrong, `task` correct.
 

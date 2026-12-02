@@ -70,7 +70,7 @@ const expireStaleClaims = () =>
 
 // ---------------------------------------------------------------------------
 // Waking a bot, per the receiving account's wake_mode (never | urgent | always):
-// only the bot that owns the task (else the account's default bot). One POST, one run.
+// the bot named as owner, or the account's default bot when no owner is named. One POST, one run.
 // ---------------------------------------------------------------------------
 async function wakeFor(handoffId: string, toAgent: string, toAccount: string | null, owner: string | null, urgent: boolean, payload: object) {
   const bots = await sql<{ id: string; name: string; account: string }[]>`
@@ -79,8 +79,11 @@ async function wakeFor(handoffId: string, toAgent: string, toAccount: string | n
       join codelegate.bots b on b.participant_id = p.id
      where p.active and p.agent = ${toAgent} and (${toAccount}::uuid is null or p.id = ${toAccount}::uuid)
        and (p.wake_mode = 'always' or (p.wake_mode = 'urgent' and ${urgent}))
-       and (lower(b.name) = lower(coalesce(${owner}, '')) or b.is_default)
-     order by p.id, (lower(b.name) = lower(coalesce(${owner}, ''))) desc`
+       and (case when ${owner}::text is null then b.is_default else lower(b.name) = lower(${owner}) end)
+     order by p.id`
+  // A named owner without its own wake-up is not answered by waking another bot: a bot's run
+  // cannot see or message its sibling bots, so the task waits for the owner instead.
+  if (!bots.length && owner && urgent) return `${owner} has no wake-up, so nothing was woken; it is picked up when someone says "check codelegate tasks" in ${owner}`
   if (!bots.length) return urgent ? 'no wake-up set for that agent, or its wake-ups are off' : ''
   const out: string[] = []
   for (const b of bots) {

@@ -75,7 +75,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 
 ## Using it
 
-- **A GrokBot saves only when you say "codelegate", or saves "this" to its own notes instead.** Expected for a Bot without the codelegate skill: GrokBot loads a connector's tools only when a chat seems to need them, and it has no setting that applies rules to every Bot. Say "save this to codelegate", or give that Bot the skill (one message). For Claude, check the connector is on in that chat and the skill is the latest version.
+- **A GrokBot saves only when you say "codelegate", or saves "this" to its own notes instead.** Expected for a Bot without the codelegate skill: GrokBot loads a connector's tools only when a chat seems to need them, and it has no setting that applies rules to every Bot. Say "log it" (set up once in Step 5), or give that Bot the skill (one message). For Claude, check the connector is on in that chat and the skill is the latest version.
 
 | Symptom | Cause | Fix |
 |---|---|---|

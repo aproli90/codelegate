@@ -9,7 +9,7 @@ Completing tasks
 - `task` complete with an honest outcome: done only if every relevant source was checked; otherwise partial or needs_input; failed if it could not be done. Fill checked, not_checked, and by (the Bot that actually answered). If an answer later proves wrong, `task` correct.
 
 Saving (keep it lean; only what other agents need)
-- `save` a finding (kind fact) when I find why something broke or learn something non-obvious while debugging or researching: what I found, the evidence (record IDs, links), and what is still unknown. Use the project's workstream (for example ai-poshak-payouts); `save` creates it if new.
+- `save` a finding (kind fact) when I find why something broke or learn something non-obvious while debugging or researching: what I found, the evidence (record IDs, links), and what is still unknown. Use the project's workstream (for example client-payouts); `save` creates it if new.
 - When the user says "save", "remember" or "note this", save it to codelegate as well as my own memory or files.
 - `save` a decision when the user and I settle one, an artifact when I finish or share one (with its link; upload files with `files` upload_url and curl), and a correction when something saved was wrong. At wrap-up of work other agents depend on, save kind summary (brief first; keep what is still true). Skip routine status notes.
 

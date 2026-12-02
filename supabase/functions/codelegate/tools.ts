@@ -27,6 +27,8 @@ type R = { content: { type: 'text'; text: string }[]; isError?: boolean }
 const ok = (t: string): R => ({ content: [{ type: 'text', text: t }] })
 const fail = (t: string): R => ({ content: [{ type: 'text', text: t }], isError: true })
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s)
+// Shortened entries say how to read the rest, so an agent never has to guess at a cut-off.
+const more = (s: string, n: number, id: number | string) => (s.length > n ? `${s.slice(0, n)}… [shortened: brief entry=${id} for the full text]` : s)
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 16).replace('T', ' ') : '')
 
 type Ws = { id: string; slug: string; title: string; summary: string; status: string }
@@ -207,13 +209,21 @@ export function registerTools(server: McpServer, me: Me) {
   tool(
     'brief',
     {
-      description: 'Catch up on a workstream: summary, open tasks, recent entries (long ones shortened; use search for full text).',
-      inputSchema: z.object({ workstream: wsSlug, entries: z.number().int().min(0).max(30).default(8) }),
+      description: 'Catch up on a workstream: summary, open tasks, recent entries (long ones shortened; entry: an #id to read one in full).',
+      inputSchema: z.object({ workstream: wsSlug, entries: z.number().int().min(0).max(30).default(8), entry: z.number().int().optional() }),
       annotations: { readOnlyHint: true },
     },
-    async ({ workstream, entries }) => {
+    async ({ workstream, entries, entry }) => {
       const ws = await findWs(workstream)
       if (!ws) return fail(`No workstream "${workstream}". See status, or save to create it.`)
+      if (entry !== undefined) {
+        const e = await sql<{ kind: string; body: string; created_at: Date; name: string; author_label: string | null }[]>`
+          select e.kind, e.body, e.created_at, p.name, e.author_label
+            from codelegate.entries e join codelegate.participants p on p.id = e.participant_id
+           where e.id = ${entry} and e.workstream_id = ${ws.id}`
+        if (!e[0]) return fail(`No entry #${entry} in ${ws.slug}.`)
+        return ok(`${DATA}\n\n#${entry} ${iso(e[0].created_at)} ${e[0].kind} by ${e[0].name}${e[0].author_label ? ` / ${e[0].author_label}` : ''}:\n${e[0].body}`)
+      }
       await touch(me, ws.id, 'read')
       const open = await sql<{ id: string; task: string; status: string; to_agent: string; from_name: string }[]>`
         select h.id, h.task, h.status, h.to_agent, p.name as from_name
@@ -229,7 +239,7 @@ export function registerTools(server: McpServer, me: Me) {
         '', '## Recent entries',
         ...(rows.length
           ? rows.map((e) =>
-            `- ${iso(e.created_at)} ${e.kind === 'correction' ? 'CORRECTION' : e.kind} by ${e.name}${e.author_label ? ` / ${e.author_label}` : ''}: ${cut(e.body, ENTRY_PREVIEW)}`
+            `- #${e.id} ${iso(e.created_at)} ${e.kind === 'correction' ? 'CORRECTION' : e.kind} by ${e.name}${e.author_label ? ` / ${e.author_label}` : ''}: ${more(e.body, ENTRY_PREVIEW, e.id)}`
           )
           : ['- none']),
       ]
@@ -425,15 +435,15 @@ export function registerTools(server: McpServer, me: Me) {
       annotations: { readOnlyHint: true },
     },
     async ({ query, workstream }) => {
-      const rows = await sql<{ slug: string; kind: string; body: string; name: string; created_at: Date }[]>`
-        select w.slug, e.kind, e.body, p.name, e.created_at
+      const rows = await sql<{ id: number; slug: string; kind: string; body: string; name: string; created_at: Date }[]>`
+        select e.id, w.slug, e.kind, e.body, p.name, e.created_at
           from codelegate.entries e join codelegate.workstreams w on w.id = e.workstream_id
           join codelegate.participants p on p.id = e.participant_id
          where e.search @@ websearch_to_tsquery('english', ${query})
            and (${workstream ?? null}::text is null or w.slug = ${workstream ?? null})
          order by ts_rank(e.search, websearch_to_tsquery('english', ${query})) desc, e.created_at desc limit 15`
       if (!rows.length) return ok('No matches.')
-      return ok([DATA, ...rows.map((r) => `- [${r.slug}] ${iso(r.created_at)} ${r.kind} by ${r.name}: ${cut(r.body, 1500)}`)].join('\n'))
+      return ok([DATA, ...rows.map((r) => `- #${r.id} [${r.slug}] ${iso(r.created_at)} ${r.kind} by ${r.name}: ${more(r.body, 1500, r.id)}`)].join('\n'))
     },
   )
 

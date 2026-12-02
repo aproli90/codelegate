@@ -76,6 +76,13 @@ r = await call(B, 'brief', { workstream: WS })
 check('brief shows summary, entry and author label', r.ok && r.text.includes('Testing codelegate') && r.text.includes('/ test chat'), r.text)
 r = await call(B, 'search', { query: 'postgres search' })
 check('search', r.ok && r.text.includes('Postgres'), r.text)
+const longText = 'Long entry for the full-text read test. ' + 'x'.repeat(500) + ' END-OF-LONG-ENTRY'
+await call(A, 'save', { workstream: WS, kind: 'fact', text: longText })
+r = await call(B, 'brief', { workstream: WS })
+const fullId = (r.text.match(/brief entry=(\d+)/) || [])[1]
+check('brief marks a shortened entry with how to read it', !!fullId && !r.text.includes('END-OF-LONG-ENTRY'), r.text)
+r = await call(B, 'brief', { workstream: WS, entry: Number(fullId) })
+check('brief entry=<id> returns the full text', r.ok && r.text.includes('END-OF-LONG-ENTRY'), r.text)
 
 // --- handoffs ------------------------------------------------------------------
 r = await call(A, 'handoff', { workstream: WS, to_agent: BAGENT, task: 'Check pricing', context: 'thin' })

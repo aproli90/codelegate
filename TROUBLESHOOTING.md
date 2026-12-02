@@ -54,7 +54,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | Claude Code: `/mcp` shows failed | Wrong transport | Use `--transport http`; remove and re-add |
 | Grok: "custom connectors are not available" | Plan without custom connectors, or a Business/Enterprise workspace where an admin must provision it | Check the Grok plan; ask the workspace admin |
 | Grok: the server's URL "is not reachable" | Grok only reaches public URLs | The Supabase function URL is public; check for typos. Local servers need a tunnel |
-| Grok Bot added a catalog connector instead | Name matched something in the catalog | Say "custom server" explicitly and give the URL |
+| GrokBot added a catalog connector instead | Name matched something in the catalog | Say "custom server" explicitly and give the URL |
 | An agent still shows old tools or a missing tool | The client cached the tool list | Refresh/reconnect the connector, or start a new chat |
 | Several Bots answer as the same account | Expected: Bots on one Grok account share one key | Each Bot fills `by` with its own name; use `owner` to route tasks to a Bot |
 | Cursor shows codelegate red | Transport or URL | Use the URL form (`"url": "…"`) in `.cursor/mcp.json`; restart Cursor |
@@ -65,11 +65,11 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Handoff says "Queued" even though it was urgent | `urgent` was not set, or no wake-up is registered for that agent | Ask the agent to mark it urgent; `status` lists wakeable Bots per account |
-| "could not wake (no wake-up webhook for that agent)" | No Bot registered for that account | Register it with `set_wake` (Step 5, Grok Bot) |
+| "could not wake (no wake-up webhook for that agent)" | No Bot registered for that account | Register it with `set_wake` (Step 5, GrokBot) |
 | The wrong Bot woke | `owner` did not match a Bot name, so the default Bot woke | Use the Bot's exact name as `owner`; `admin` → `list` shows registered names |
 | Wake result `HTTP 401` | Wrong or regenerated routine key | Copy the key again from the routine panel; `set_wake` again (it replaces the old one) |
 | Wake result `HTTP 404` | Routine deleted or URL changed | Recreate the routine; `set_wake` with the new URL |
-| Grok Bot says it cannot pass the routine key | The Bot never sees its own routine key, by design | The person copies the key and runs `set_wake` in SQL or through an admin-connected assistant |
+| GrokBot says it cannot pass the routine key | The Bot never sees its own routine key, by design | The person copies the key and runs `set_wake` in SQL or through an admin-connected assistant |
 | The routine fires but the Bot does nothing | Routine instruction not updated, or the connector is off for that Bot | Paste `skills/grok-bot/ROUTINE.md` again; switch the connector on for that Bot |
 | Routine woke but the task was already claimed | Another account or Bot claimed it first | Expected; claims are exclusive. Unfinished claims return to the queue after 24 hours |
 
@@ -85,7 +85,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | "checkpoint due" keeps appearing | The agent read a workstream 20+ minutes ago and saved nothing | Save a decision, artifact, question or status; any save clears it |
 | `files` link: "has the upload arrived?" | `upload_url` was issued but nothing was PUT within 2 hours | Upload again with a new `upload_url` |
 | Upload rejected as too large | Free plan caps files at 50 MB; base64 `upload` caps at about 2.5 MB | Use `upload_url` and curl; compress large files |
-| Conversations feel heavier | Agents load ~1.4k tokens of tool definitions when they use codelegate | Keep the skill only on agents that share work; use smaller `brief` sizes; Grok Bot connectors are account-wide, so remove the connector if no Bot needs it |
+| Conversations feel heavier | Agents load ~1.4k tokens of tool definitions when they use codelegate | Keep the skill only on agents that share work; use smaller `brief` sizes; GrokBot connectors are account-wide, so remove the connector if no Bot needs it |
 | Too many background runs | Wake mode `always`, or senders mark everything urgent | `admin` → `set_mode` `urgent` or `never` for that account; tell the sending agent to mark urgent only when you ask |
 | Tasks sit for hours | Wake mode `never`, or nothing marked urgent | Expected: they wait until you talk to that agent. Use `urgent` (or `always`) for the accounts that should react on their own |
 | "Queued; not woken (…wake-ups are off)" | The receiving account's wake mode is `never` | Change it with `set_mode`, or open a chat with that agent |

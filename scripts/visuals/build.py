@@ -215,22 +215,23 @@ def legend(s, x, y, items, size=14):
 # ---------------------------------------------------------------------------
 # Images
 # ---------------------------------------------------------------------------
+def mcp_pill(s, cx, cy, w, h, title='codelegate', sub='MCP server', ts=20, ss=14):
+    pill(s, cx - w / 2, cy - h / 2, w, h, title, sub, ts, ss)
+
+
 def hero(theme):
     W, H = 600, 400
     s = Svg(W, H, theme, 'codelegate: a shared desk for your AI agents',
-            'Claude hands Grok Bot a task through codelegate, a shared desk between them, and gets back a result marked verified.')
+            'Claude hands GrokBot a task through the codelegate MCP server, a shared desk between them, and gets back a result marked verified.')
     s.text(W / 2, 58, 'A shared desk for your AI agents', 32, 'ink', 600, 'middle', spacing=-0.5, maxw=W - 48)
     dots(s, 24, 96, W - 24, H - 24, 20, 1.2)
-    node(s, 24, 150, 196, 96, 'a', 'Claude', 'hands off', 'chat', 24, 18)
-    node(s, W - 220, 150, 196, 96, 'b', 'Grok Bot', 'does it', 'cloud', 24, 18)
-    # the bridge: one pill between them
-    s.add(f'<rect x="{W / 2 - 52}" y="174" width="104" height="48" rx="24" fill="{s.t["surface-raised"]}" stroke="{s.t["ink"]}" stroke-width="1.4"/>')
-    icon(s, 'db', W / 2 - 13, 185, 26, 'ink')
-    line(s, f'M224 198 L{W / 2 - 58} 198', 'wake', 2.6)
-    line(s, f'M{W / 2 + 56} 198 L{W - 226} 198', 'wake', 2.6)
-    s.text(W / 2, 140, 'task + context', 18, 'accent', 600, 'middle')
-    # result back: under the figure, Grok -> Claude
-    line(s, f'M{W - 122} 252 C {W - 122} 300, 122 300, 122 256', 'result-b', 2.6)
+    node(s, 24, 154, 176, 88, 'a', 'Claude', 'hands off', 'chat', 21, 16)
+    node(s, W - 200, 154, 176, 88, 'b', 'GrokBot', 'does it', 'cloud', 21, 16)
+    mcp_pill(s, W / 2, 198, 164, 64, 'codelegate', 'MCP server', 18, 14)
+    line(s, f'M204 198 L{W / 2 - 88} 198', 'wake', 2.6)
+    line(s, f'M{W / 2 + 86} 198 L{W - 206} 198', 'wake', 2.6)
+    s.text(W / 2, 144, 'task + context', 18, 'accent', 600, 'middle')
+    line(s, f'M{W - 112} 248 C {W - 112} 300, 112 300, 112 252', 'result-b', 2.6)
     w = 17 * 0.75 + 17 * 1.1 + 17 * 0.4 + measure('Verified', 17, 600) + 17 * 0.75
     badge(s, W / 2 - w / 2, 310, 'ok', 17)
     s.text(W / 2, 374, 'result + what was checked', 18, 'ink-muted', 400, 'middle')
@@ -240,28 +241,24 @@ def hero(theme):
 def how_it_works(theme):
     W, H = 390, 640
     s = Svg(W, H, theme, 'How codelegate works',
-            'Claude, Cursor and Grok Bot each connect to the codelegate server with their own key. The server keeps workstreams, tasks and files '
-            'in your Supabase project, and wakes a bot by webhook only for urgent tasks.')
+            'Claude, Cursor and GrokBot each connect to the codelegate MCP server with their own key. The server keeps workstreams, tasks and files '
+            'in your Supabase project, and wakes a GrokBot by webhook only for urgent tasks.')
     s.text(24, 44, 'How it works', 26, 'ink', 600)
     s.text(24, 72, 'Each agent connects with its own key.', 15, 'ink-muted')
-    # agents
     nw, ny, nh = 104, 100, 76
     xs = [24, 143, 262]
     node(s, xs[0], ny, nw, nh, 'a', 'Claude', None, None, 16)
     node(s, xs[1], ny, nw, nh, 'n', 'Cursor', None, None, 16)
-    node(s, xs[2], ny, nw, nh, 'b', 'Grok Bot', None, None, 16)
+    node(s, xs[2], ny, nw, nh, 'b', 'GrokBot', None, None, 16)
     for x, nm in zip(xs, ['chat', 'code', 'cloud']):
         icon(s, nm, x + nw - 30, ny + 12, 18, {'chat': 'agent-a', 'code': 'ink', 'cloud': 'agent-b'}[nm])
     for x in xs:
         s.text(x + 14, ny + nh - 16, 'own key', 13, 'ink-muted')
-    # tool calls down to the server
     for x in xs[:2]:
         line(s, f'M{x + nw / 2} {ny + nh + 6} L{x + nw / 2} 236', 'tool', 2.2, head=True, start_head=True)
     line(s, f'M{xs[2] + 40} {ny + nh + 6} L{xs[2] + 40} 236', 'tool', 2.2, head=True, start_head=True)
-    # wake-up: server back up to the Grok Bot node (urgent only)
-    pill(s, 24, 244, 342, 68, 'codelegate server', 'MCP · Supabase Edge Function', 18, 13)
+    pill(s, 24, 244, 342, 68, 'codelegate MCP server', 'Supabase Edge Function', 18, 13)
     line(s, f'M{xs[2] + 78} 238 L{xs[2] + 78} {ny + nh + 8}', 'wake', 2.4)
-    # your project
     s.add(f'<rect x="24" y="352" width="342" height="214" rx="20" fill="none" stroke="{s.t["line"]}" stroke-width="1.4" stroke-dasharray="6 5"/>')
     s.text(42, 380, 'Your free Supabase project', 14, 'ink-muted', 600)
     line(s, 'M195 316 L195 348', 'tool', 2.2)
@@ -274,70 +271,87 @@ def how_it_works(theme):
         icon(s, ic, 56, y + 12, 20, 'ink')
         s.text(88, y + 28, t, 16, 'ink', 600)
         s.text(88 + measure(t, 16, 600) + 10, y + 28, sub, 13, 'ink-muted', maxw=348 - 12 - (88 + measure(t, 16, 600) + 10))
-    legend(s, 26, 596, [('tool', 'tool calls, each with its own key'), ('wake', 'wake-up webhook, urgent tasks only')], 13)
+    legend(s, 26, 596, [('tool', 'MCP tool calls, each with its own key'), ('wake', 'wake-up webhook (GrokBot), urgent tasks')], 13)
     return s
 
 
-def handoff_flow(theme):
+def flow(theme, title, subtitle, desc, steps, badge_on_last=True):
+    """A vertical, numbered handoff story. Step roles: a / b (agent colours), w (wake-up), q (waiting)."""
     W = 390
-    steps = [
-        ('a', 'Claude hands off', 'Task + full context, owner: ProctorKit bot', 'chat'),
-        ('w', 'Urgent? The owner wakes', 'One webhook, one run. Else it waits.', 'bell'),
-        ('b', 'The bot claims it', 'Works where the answer actually lives', 'cloud'),
-        ('b', 'It reports honestly', 'Result, what it checked, what it did not', 'list'),
-        ('a', 'Claude relays it', 'Verified as fact, unverified flagged', 'chat'),
-    ]
     top, ch, gap = 96, 82, 26
     H = top + len(steps) * ch + (len(steps) - 1) * gap + 40
-    s = Svg(W, H, theme, 'A codelegate handoff, step by step',
-            '1. Claude hands off a task with full context and names the owning bot. 2. If urgent, only that bot is woken by webhook. '
-            '3. The bot claims it and works where the answer lives. 4. It reports the result, what it checked and what it did not. '
-            '5. Claude relays it: verified results as fact, unverified ones flagged.')
-    s.text(24, 44, 'A handoff, step by step', 26, 'ink', 600)
-    s.text(24, 72, 'Claude and Grok Bot as the example.', 15, 'ink-muted')
-    for i, (role, title, sub, ic) in enumerate(steps):
+    s = Svg(W, H, theme, title, desc)
+    s.text(24, 44, title, 24, 'ink', 600, maxw=W - 48)
+    s.text(24, 72, subtitle, 15, 'ink-muted', maxw=W - 48)
+    for i, (role, t, sub, ic) in enumerate(steps):
         y = top + i * (ch + gap)
-        fill, stroke = {'a': ('agent-a-soft', 'agent-a'), 'b': ('agent-b-soft', 'agent-b'), 'w': ('surface-raised', 'accent')}[role]
-        dash = ' stroke-dasharray="6 5"' if role == 'w' else ''
+        fill, stroke = {'a': ('agent-a-soft', 'agent-a'), 'b': ('agent-b-soft', 'agent-b'),
+                        'w': ('surface-raised', 'accent'), 'q': ('surface-raised', 'line')}[role]
+        dash = ' stroke-dasharray="6 5"' if role in 'wq' else ''
         s.add(f'<rect x="64" y="{y}" width="302" height="{ch}" rx="12" fill="{s.t[fill]}" stroke="{s.t[stroke]}" stroke-width="1.3"{dash}/>')
         disc(s, 36, y + ch / 2, 14, i + 1, 14)
-        icon(s, ic, 80, y + 18, 20, {'a': 'agent-a', 'b': 'agent-b', 'w': 'accent'}[role])
-        s.text(110, y + 34, title, 17, 'ink', 600, maxw=366 - 14 - 110)
+        icon(s, ic, 80, y + 18, 20, {'a': 'agent-a', 'b': 'agent-b', 'w': 'accent', 'q': 'ink-muted'}[role])
+        s.text(110, y + 34, t, 17, 'ink', 600, maxw=366 - 14 - 110)
         s.text(80, y + 60, sub, 13.5, 'ink-muted', maxw=366 - 14 - 80)
         if i < len(steps) - 1:
             line(s, f'M36 {y + ch / 2 + 20} L36 {y + ch + gap + ch / 2 - 20}', 'tool', 2, head=True)
-    # badges on the last step
-    y = top + 4 * (ch + gap)
-    w = 11.5 * 0.75 + 11.5 * 1.1 + 11.5 * 0.4 + measure('Verified', 11.5, 600) + 11.5 * 0.75
-    assert 110 + measure('Claude relays it', 17, 600) + 10 < 366 - 14 - w, 'badge overlaps the step title'
-    badge(s, 366 - 14 - w, y + 14, 'ok', 11.5)
+    if badge_on_last:
+        y = top + (len(steps) - 2) * (ch + gap)
+        w = 11.5 * 0.75 + 11.5 * 1.1 + 11.5 * 0.4 + measure('Verified', 11.5, 600) + 11.5 * 0.75
+        last_title = steps[-2][1]
+        assert 110 + measure(last_title, 17, 600) + 10 < 366 - 14 - w, 'badge overlaps the step title'
+        badge(s, 366 - 14 - w, y + 14, 'ok', 11.5)
     return s
+
+
+def handoff_to_grokbot(theme):
+    return flow(theme, 'Handing off to GrokBot', 'Wakeable: it can start on its own.',
+                '1. Claude hands off a task with full context and names the owning GrokBot. 2. If urgent, the codelegate MCP server wakes only that '
+                'GrokBot by webhook; otherwise it waits. 3. GrokBot claims it and works where the answer lives. 4. It reports the result, what it '
+                'checked and what it did not. 5. Claude sees the result on its next codelegate call.',
+                [('a', 'Claude hands off', 'Full context, owner: Research GrokBot', 'chat'),
+                 ('w', 'Urgent? Its GrokBot wakes', 'One webhook, one run. Otherwise it waits.', 'bell'),
+                 ('b', 'GrokBot claims it', 'Works where the answer actually lives', 'cloud'),
+                 ('b', 'GrokBot reports', 'Result, what it checked, what it did not', 'list'),
+                 ('a', 'Claude sees the result', 'On its next codelegate call', 'chat')])
+
+
+def handoff_to_claude(theme):
+    return flow(theme, 'Handing off to Claude', 'On demand: it picks up when asked.',
+                '1. GrokBot hands off a task with full context. 2. The task waits in the codelegate queue; Claude cannot be woken from outside. '
+                '3. You ask Claude to check codelegate tasks, or a scheduled task does it. 4. Claude claims it and reports the result with what it '
+                'checked. 5. GrokBot sees the result on its next codelegate call.',
+                [('b', 'GrokBot hands off', 'Full context, owner: launch chat', 'cloud'),
+                 ('q', 'It waits in the queue', 'Claude cannot be woken from outside', 'list'),
+                 ('a', 'You ask Claude', '"Check codelegate tasks", or a schedule', 'chat'),
+                 ('a', 'Claude reports', 'Result, what it checked, what it did not', 'chat'),
+                 ('b', 'GrokBot sees the result', 'On its next codelegate call', 'cloud')])
 
 
 def social(theme):
     W, H = 1280, 640
-    s = Svg(W, H, theme, 'codelegate', 'codelegate: a shared desk for your AI agents. Open source, free on Supabase.', card=False)
-    # left: words
+    s = Svg(W, H, theme, 'codelegate', 'codelegate: a shared desk for your AI agents, as an MCP server. Open source, free on Supabase.', card=False)
     s.text(80, 250, 'codelegate', 96, 'ink', 600, spacing=-2)
     s.text(80, 312, 'A shared desk for your AI agents', 34, 'ink', 400)
     s.text(80, 362, 'Handoffs, shared memory and honest results', 24, 'ink-muted')
-    s.text(80, 396, 'between Claude, Grok Bot, Cursor and more.', 24, 'ink-muted')
-    s.text(80, 520, 'Open source  ·  your own free Supabase', 22, 'ink-muted', 600)
-    # right: figure on a dot grid, accent block allowed here
+    s.text(80, 396, 'between Claude, GrokBot, Cursor and more.', 24, 'ink-muted')
+    s.text(80, 520, 'Open source MCP server  ·  your own free Supabase', 22, 'ink-muted', 600)
     dots(s, 700, 60, 1220, 580, 22, 1.4)
     s.add(f'<rect x="760" y="96" width="400" height="448" rx="28" fill="{s.t["surface-raised"]}" stroke="{s.t["line"]}" stroke-width="1.5"/>')
     node(s, 800, 136, 320, 96, 'a', 'Claude', 'hands off a task', 'chat', 26, 18, 16)
-    s.add(f'<rect x="845" y="268" width="230" height="64" rx="32" fill="{s.t["accent"]}"/>')
-    s.text(960, 310, 'codelegate', 26, 'on-accent', 600, 'middle')
-    node(s, 800, 368, 320, 96, 'b', 'Grok Bot', 'claims, does, reports', 'cloud', 26, 18, 16)
-    line(s, 'M960 236 L960 262', 'tool', 3)
-    line(s, 'M960 338 L960 362', 'tool', 3)
+    s.add(f'<rect x="830" y="262" width="260" height="76" rx="38" fill="{s.t["accent"]}"/>')
+    s.text(960, 298, 'codelegate', 26, 'on-accent', 600, 'middle')
+    s.text(960, 324, 'MCP server', 17, 'on-accent', 400, 'middle')
+    node(s, 800, 368, 320, 96, 'b', 'GrokBot', 'claims, does, reports', 'cloud', 26, 18, 16)
+    line(s, 'M960 236 L960 256', 'tool', 3)
+    line(s, 'M960 342 L960 362', 'tool', 3)
     w = 17 * 0.75 + 17 * 1.1 + 17 * 0.4 + measure('Verified', 17, 600) + 17 * 0.75
     badge(s, 960 - w / 2, 486, 'ok', 17)
     return s
 
 
-IMAGES = {'hero': hero, 'how-it-works': how_it_works, 'handoff-flow': handoff_flow, 'social': social}
+IMAGES = {'hero': hero, 'how-it-works': how_it_works, 'handoff-to-grokbot': handoff_to_grokbot,
+          'handoff-to-claude': handoff_to_claude, 'social': social}
 
 
 def main():

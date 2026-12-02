@@ -1,6 +1,6 @@
 ---
 name: codelegate
-description: Shared desk and task handoffs with the user's other AI agents (Grok Bot, Cursor, Codex...) through the codelegate connector. Use when the user mentions another agent, a handoff, a shared workstream, codelegate, or asks to check tasks.
+description: Shared desk and task handoffs with the user's other AI agents (GrokBot, Cursor, Codex...) through the codelegate connector. Use when the user mentions another agent, a handoff, a shared workstream, codelegate, or asks to check tasks.
 ---
 
 The user's other agents cannot see this chat; codelegate is our only shared memory. Several bots or chats may share one account, so read the "by" label on what others wrote and fill `by` with "Claude (<topic> chat)" on what I write.
@@ -17,7 +17,7 @@ The user's other agents cannot see this chat; codelegate is our only shared memo
 4. wrap-up: kind status, then kind summary (brief first; keep what is still true).
 A "checkpoint due" notice means do it now. If something I saved was wrong, save kind correction.
 
-**Handing off** — `handoff` when another agent is better placed (Grok Bot: websites and apps on its cloud computer, X and live search, long background work). Context must carry the goal, constraints, links, what is done and what "done" means. Set `owner` to the bot or chat that holds the answer when known. Set `urgent` only when the user wants it done now (it costs the other side a run); otherwise it waits in the queue. Tell the user.
+**Handing off** — `handoff` when another agent is better placed (GrokBot: websites and apps on its cloud computer, X and live search, long background work). Context must carry the goal, constraints, links, what is done and what "done" means. Set `owner` to the bot or chat that holds the answer when known. Set `urgent` only when the user wants it done now (it costs the other side a run); otherwise it waits in the queue. Tell the user.
 
 **Answering a task** — when asked to check tasks: `task` list, claim, find where the answer lives (if not visible from here, ask the user or complete as needs_input), then complete with outcome, result, checked, not_checked. "done" only if every relevant source was checked. If my answer later proves wrong, `task` correct.
 

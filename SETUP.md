@@ -15,9 +15,9 @@ You are an AI assistant (Claude, Cursor, Codex, ChatGPT or similar) helping a pe
 
 Ask these together, in one message (use a form or multiple-choice card if your interface has one):
 
-1. **Which agents do you want to connect?** For example: Claude (claude.ai or desktop), Claude Code, Grok Bot, Cursor, ChatGPT, Codex, other. At least two.
+1. **Which agents do you want to connect?** For example: Claude (claude.ai or desktop), Claude Code, GrokBot, Cursor, ChatGPT, Codex, other. At least two.
 2. **For each, how many accounts?** (Two Claude accounts means two separate connections.)
-3. **Grok Bot only: which Bots should work with the other agents, and which of them should be woken for urgent tasks?** (Grok Bot connectors are account-wide, so every Bot can use the tools; only the Bots you name get the skill and, if you want, a wake-up routine.)
+3. **GrokBot only: which Bots should work with the other agents, and which of them should be woken for urgent tasks?** (GrokBot connectors are account-wide, so every Bot can use the tools; only the Bots you name get the skill and, if you want, a wake-up routine.)
 4. **How eagerly should tasks wake an agent?** Explain the trade-off in one line each and ask per wakeable account: `never` (tasks wait until the person next talks to that agent; zero background runs), `urgent` (default: only tasks marked urgent wake the owning bot), `always` (every task wakes the owning bot; one run per task).
 5. **How can I reach Supabase?** a) I have a Supabase connector/MCP tool, b) I can run commands in a terminal, c) neither (the person will click through the dashboard with your guidance).
 6. **Do you already have a free Supabase project for this, or should we make one?** Recommend a new free project used only for codelegate, so agent data never sits next to app data.
@@ -57,7 +57,7 @@ Create one account per agent account from Step 0, plus one admin key for mainten
 ```sql
 select codelegate.add_agent('setup', 'admin', 'setup and maintenance', true);   -- admin key
 select codelegate.add_agent('claude-main', 'claude', 'personal claude.ai');     -- one per agent account
-select codelegate.add_agent('grok-main', 'grok', 'personal Grok Bot');
+select codelegate.add_agent('grok-main', 'grok', 'personal GrokBot');
 ```
 
 Naming: account names are lowercase letters, digits, `-` or `_`. The second value is the agent type (`claude`, `grok`, `cursor`, `codex`, `chatgpt`...); handoffs are addressed to an agent type.
@@ -86,7 +86,7 @@ Do these one agent at a time, with the person. After each, run its check.
 2. Skill: copy `skills/claude/SKILL.md` to `~/.claude/skills/codelegate/SKILL.md`.
 3. **Check:** `/mcp` lists codelegate as connected; ask "call codelegate status".
 
-### Grok Bot
+### GrokBot
 1. Connector: send any Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or use Connect apps in the sidebar. Connectors are account-wide: every Bot on the account can then use it, including Bots created later. Nothing to repeat per Bot.
 2. Skill: send each Bot chosen in Step 0 "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md).
 3. Urgent wake-ups (optional, only for Bots chosen in Step 0): on each such Bot, send "Create this routine, exactly as written:" followed by [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), and "Show me the routine's webhook URL; do not print its key."

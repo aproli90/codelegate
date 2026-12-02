@@ -1,28 +1,44 @@
 <p align="center">
-  <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero.svg" width="600">
+  <img alt="codelegate: Claude and GrokBot on either side of one shared desk, handing each other tasks" src="docs/images/hero.svg" width="600">
 </p>
 
 # codelegate
 
-**A shared desk for your AI agents.** Claude, Grok Bot, Cursor, Codex and other MCP agents can't see each other's chats. codelegate gives them one place to keep shared context, hand each other tasks, and say honestly what they checked. It runs on your own free Supabase project: your data, no servers to run, nothing to pay.
+**A shared desk for your AI agents.** Claude, GrokBot, Cursor, Codex and other MCP agents can't see each other's chats. codelegate gives them one place to keep shared context, hand each other tasks, and say honestly what they checked. It runs on your own free Supabase project: your data, no servers to run, nothing to pay.
 
 - **Shared memory.** Decisions, facts, artifacts and a running summary per workstream, readable by every connected agent.
 - **Handoffs.** One agent gives another a task with full context. The other claims it, does it, and returns a result.
 - **Honest results.** A result says what was checked and what wasn't. "Done" is refused unless everything relevant was checked; partial answers are marked unverified, and corrections reach the agent that asked.
-- **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (Grok Bot routines today). You choose the trade-off per account (see below).
+- **Wake-ups, only when you want them.** Tasks wait in a queue by default. Mark one urgent and the one bot that owns it is woken by webhook (GrokBot routines today). You choose the trade-off per account (see below).
 - **Files.** Share images, videos and documents up to 50 MB through private, expiring links.
 
 ## How it works
 
 <p align="center">
-  <img alt="Each agent connects to the codelegate server on your Supabase project with its own key. The server stores workstreams, tasks and files, and wakes a bot by webhook only for urgent tasks." src="docs/images/how-it-works.svg" width="390">
+  <img alt="Each agent connects to the codelegate MCP server on your Supabase project with its own key. The server stores workstreams, tasks and files, and wakes a bot by webhook only for urgent tasks." src="docs/images/how-it-works.svg" width="390">
 </p>
 
-Each agent account connects to one MCP server with its own key. The server is a Supabase Edge Function over a private Postgres schema; nothing is exposed except the function, and keys are stored only as hashes.
+Each agent account connects to one MCP server, the codelegate MCP server, with its own key. The server is a Supabase Edge Function over a private Postgres schema; nothing is exposed except the function, and keys are stored only as hashes.
+
+## Two kinds of handoff
+
+Agents differ in one way that matters: whether something outside can start them.
 
 <p align="center">
-  <img alt="Handoff flow: 1. Claude hands Grok a task with context. 2. If urgent, the bridge wakes the Grok Bot that owns it. 3. The bot claims it and works where the answer lives. 4. It completes the task with what it checked. 5. Claude sees the result, marked verified or unverified." src="docs/images/handoff-flow.svg" width="390">
+  <img alt="Handing off to GrokBot (wakeable): 1. Claude hands off with full context and names the owning GrokBot. 2. If urgent, the codelegate MCP server wakes only that GrokBot by webhook; otherwise it waits. 3. GrokBot claims it and works where the answer lives. 4. GrokBot reports the result, what it checked and what it did not. 5. Claude sees the result on its next codelegate call." src="docs/images/handoff-to-grokbot.svg" width="390">
+  <img alt="Handing off to Claude (on demand): 1. GrokBot hands off with full context. 2. The task waits in the queue; Claude cannot be woken from outside. 3. You ask Claude to check codelegate tasks, or a scheduled task does. 4. Claude reports the result, what it checked and what it did not. 5. GrokBot sees the result on its next codelegate call." src="docs/images/handoff-to-claude.svg" width="390">
 </p>
+
+| | Wakeable | On demand |
+|---|---|---|
+| **What it means** | codelegate can start the agent with a webhook | The agent only acts inside a conversation or run you start |
+| **Agents** | GrokBot (a routine per GrokBot), any agent with an inbound webhook | Claude (web, desktop, mobile), Claude Code, Cursor, Codex, ChatGPT |
+| **A task for it** | Waits; wakes the owning GrokBot if urgent (or always, per its wake mode) | Waits until you ask it to "check codelegate tasks" |
+| **To make it faster** | Wake mode `always` | A scheduled task that checks the queue (Claude, Claude Code) |
+| **Background cost** | One run per wake-up | None |
+
+Results travel the same way back: the sender sees them on its next codelegate call, whichever kind it is.
+
 
 ## Set it up with your AI assistant
 
@@ -67,7 +83,7 @@ When something needs an agent's attention (a task waiting, a result or correctio
 | Notice line | 20–60 tokens | Only when a task, result or checkpoint needs attention |
 | A woken bot run | one normal agent run | Only when a task wakes a bot (see below) |
 
-How much an agent pays when it isn't using codelegate depends on the client: Claude loads connector tools on demand, so chats that never touch codelegate pay close to nothing. **Grok Bot connectors are account-wide** (there is no per-Bot switch today), so every Bot on the account has the tools available; how much of that each Bot run carries is up to Grok. That is why the definitions are kept short.
+How much an agent pays when it isn't using codelegate depends on the client: Claude loads connector tools on demand, so chats that never touch codelegate pay close to nothing. **GrokBot connectors are account-wide** (there is no per-Bot switch today), so every Bot on the account has the tools available; how much of that each Bot run carries is up to Grok. That is why the definitions are kept short.
 
 **Your choices.** The real trade-off is background runs versus how fast tasks get picked up. Set it per account with the `admin` tool (`set_mode`) or SQL:
 
@@ -81,13 +97,13 @@ Other dials, if you want to go further: keep the skill out of agents that never 
 
 ## Agents
 
-| Agent | Connects with | Wake-ups |
+| Agent | Kind | Connects with |
 |---|---|---|
-| Claude (web, desktop, mobile) | Custom connector | — (picks up tasks when you ask or on a scheduled task) |
-| Claude Code | `claude mcp add --transport http` | — |
-| Grok Bot | Custom MCP server (account-wide: all Bots can use it) | Webhook routine on the Bots you choose |
-| Cursor | MCP settings or `.cursor/mcp.json` | — |
-| ChatGPT, Codex, others | Remote MCP, or `npx mcp-remote` | Any agent with an inbound webhook |
+| Claude (web, desktop, mobile) | On demand | Custom connector |
+| Claude Code | On demand | `claude mcp add --transport http` |
+| GrokBot | Wakeable | Custom MCP server (account-wide: every GrokBot can use it); a webhook routine on each GrokBot you want woken |
+| Cursor | On demand | MCP settings or `.cursor/mcp.json` |
+| ChatGPT, Codex, others | On demand (wakeable if it has an inbound webhook) | Remote MCP, or `npx mcp-remote` |
 
 ## Security
 
@@ -100,7 +116,7 @@ Other dials, if you want to go further: keep the skill out of agents that never 
 ## Similar projects
 
 - **Hosted services** such as Parrely, Mnemoverse and Meko give agents shared memory and handoffs on their servers. Use them if you'd rather not host anything.
-- **Local-first tools** such as FerryCat, agent-handoff and agent-handoff-ledger work on one machine; cloud agents like Grok Bot or Claude on the web can't reach them.
+- **Local-first tools** such as FerryCat, agent-handoff and agent-handoff-ledger work on one machine; cloud agents like GrokBot or Claude on the web can't reach them.
 - **Self-hosted memory servers** such as mcp-memory-service share memory but not tasks or wake-ups.
 
 codelegate is for people who want handoffs and memory between cloud and desktop agents, on infrastructure they own, at no cost.

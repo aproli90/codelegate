@@ -256,7 +256,10 @@ export function registerTools(server: McpServer, me: Me) {
                   values (${ws.id}, ${me.id}, ${kind}, ${text}, ${by ?? null})`
       }
       await touch(me, ws.id, 'write')
-      return ok(`Saved ${kind} in ${ws.slug}.`)
+      const noSummary = kind !== 'summary' && !ws.summary
+      return ok(`Saved ${kind} in ${ws.slug}.` + (noSummary
+        ? ' This workstream has no summary yet: save kind "summary" now with what it is for and where it stands (2-4 sentences), so other agents can catch up.'
+        : ''))
     },
   )
 

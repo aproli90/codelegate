@@ -10,7 +10,7 @@ create extension if not exists pgcrypto with schema extensions;
 create schema if not exists codelegate;
 revoke all on schema codelegate from public, anon, authenticated;
 
--- One row per agent account (a Claude account, a Grok Bot account, a Cursor
+-- One row per agent account (a Claude account, a GrokBot account, a Cursor
 -- install...). `agent` is free text: claude, grok, cursor, codex, chatgpt...
 create table codelegate.participants (
   id            uuid primary key default gen_random_uuid(),
@@ -25,7 +25,7 @@ create table codelegate.participants (
 );
 
 -- Bots inside an account that can be woken by webhook (for example several
--- Grok Bots on one Grok account). A handoff marked urgent wakes the bot named
+-- GrokBot Bots on one account). A handoff marked urgent wakes the bot named
 -- as its owner, else the account's default bot. Nothing is woken otherwise.
 create table codelegate.bots (
   id                 uuid primary key default gen_random_uuid(),

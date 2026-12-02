@@ -15,5 +15,7 @@ jobs:
       - name: Type-check the server
         working-directory: supabase/functions/codelegate
         run: deno check index.ts
+      - name: Skills copied into the server are up to date
+        run: node scripts/sync-skills.mjs --check
       - name: Syntax-check the smoke test
         run: node --check scripts/smoke-test.mjs

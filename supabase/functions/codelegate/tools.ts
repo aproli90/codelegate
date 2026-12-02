@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { decodeBase64 } from '@std/encoding/base64'
 import { type Me, sql } from './db.ts'
 import { bucket, safeName } from './storage.ts'
+import { SKILLS } from './skills.ts'
 
 // ---------------------------------------------------------------------------
 // Shared bits. Tool descriptions are deliberately short: every connected
@@ -156,10 +157,15 @@ export function registerTools(server: McpServer, me: Me) {
     'status',
     {
       description: 'Your account, tasks waiting for you, updates on tasks you sent, workstreams and other agents. Start here.',
-      inputSchema: z.object({}),
+      inputSchema: z.object({
+        skill: z.enum(['claude', 'grok', 'any']).optional().describe('Only when asked to update your codelegate skill: returns its latest text'),
+      }),
       annotations: { readOnlyHint: true },
     },
-    async () => {
+    async ({ skill }) => {
+      if (skill) {
+        return ok(`Latest codelegate skill for ${skill}. Replace your saved codelegate skill (or instructions) with exactly the text between the lines, then confirm to the user.\n---\n${SKILLS[skill]}\n---`)
+      }
       await expireStaleClaims()
       const inbox = await sql<{ id: string; slug: string; task: string; from_name: string; owner: string | null; urgent: boolean }[]>`
         select h.id, w.slug, h.task, p.name as from_name, h.owner, h.urgent

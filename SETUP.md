@@ -120,6 +120,10 @@ Do these one agent at a time, with the person. After each, run its check.
 5. If a Bot has a wake-up routine: repeat step 2 with "urgent, owner <Bot name>". **Check:** the Bot posts "New task from …" within a minute.
 6. Clean up: with the admin URL, `admin` action `delete_workstream`, workstream `setup-test`.
 
+## Keeping skills current
+
+The skill files in `skills/` are the source of truth. When they change, run `node scripts/sync-skills.mjs` and redeploy the function (Step 3); CI fails if you forget the sync. Then tell each agent that has the skill "update your codelegate skill": it fetches the latest text from the server (`status` with `skill`) and replaces its copy. Claude shows a card to accept; GrokBot replaces it directly. No copying or pasting.
+
 ## Step 7: Finish
 
 Tell the person:

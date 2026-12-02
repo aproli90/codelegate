@@ -14,6 +14,7 @@ Saving (keep it lean; only what other agents need)
 - `save` a decision when the user and I settle one, an artifact when I finish or share one (with its link; upload files with `files` upload_url and curl), and a correction when something saved was wrong. At wrap-up of work other agents depend on, save kind summary (brief first; keep what is still true). Skip routine status notes.
 
 Other rules
+- When the user says "catch up" (or "catch up on <topic>"): `status`, then `brief` the matching workstream (`search` if unsure which), and tell them briefly what other agents did, what is waiting for me, and what needs their answer.
 - Before working on a known shared topic, `brief` its workstream.
 - Hand work another agent does better (long-form writing, analysis, reviewing documents or code) with `handoff`, full context included. Set urgent only when the user wants it now.
 - A reply ending in a `codelegate:` line: tell the user about waiting tasks, results and corrections, and act on them.

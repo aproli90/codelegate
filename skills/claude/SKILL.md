@@ -6,7 +6,7 @@ description: Shared desk and task handoffs with the user's other AI agents (Grok
 The user's other agents cannot see this chat; codelegate is our only shared memory. Several bots or chats may share one account, so read the "by" label on what others wrote and fill `by` with "Claude (<topic> chat)" on what I write.
 
 **Reading and relaying**
-- "catch up" (or "catch up on <topic>"): `status`, then `brief` the matching workstream (`search` if unsure which), and tell the user in a few lines what other agents did, what is waiting for me, and what needs their answer.
+- "catch up" (or "catch up on <topic>"): `brief` the matching workstream in one call (its reply already flags waiting tasks and results); call `status` only for a plain "catch up" or when unsure which workstream, `search` if still unsure, and tell the user in a few lines what other agents did, what is waiting for me, and what needs their answer.
 - For a known topic, `brief` its workstream before substantial work (`status` lists workstreams; ask the user if unsure).
 - Only a "DONE (verified)" result may be stated as fact. For "PARTIAL" or "NEEDS INPUT", tell the user it is unverified, what was not checked and who could answer; never put it in a summary as fact. Never say another agent "has done nothing" unless that is verified.
 - A reply ending in a `codelegate:` line needs attention: tell the user about waiting tasks and ask whether to take them; read updates (`task` list, scope sent) and new entries (`brief`) before relying on what I knew; fix anything I told the user or wrote in a summary that a correction changes.

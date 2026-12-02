@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.svg">
-    <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero-light.svg" width="720">
+    <img alt="codelegate: Claude and Grok Bot on either side of one shared desk, handing each other tasks" src="docs/images/hero-light.svg" width="600">
   </picture>
 </p>
 

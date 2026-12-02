@@ -333,9 +333,11 @@ export function registerTools(server: McpServer, me: Me) {
     {
       description:
         'Work with tasks. list (scope inbox | sent | all); claim; complete with outcome done (only if every relevant source was checked), ' +
-        'partial, needs_input or failed, plus result, checked and not_checked; correct a closed result you or your side gave earlier.',
+        'partial, needs_input or failed, plus result, checked and not_checked; forward to the bot or chat that owns it (owner) instead of completing; ' +
+        'correct a closed result you or your side gave earlier.',
       inputSchema: z.object({
-        action: z.enum(['list', 'claim', 'complete', 'correct']),
+        action: z.enum(['list', 'claim', 'complete', 'forward', 'correct']),
+        owner: z.string().max(120).optional().describe('forward: the bot or chat that should answer'),
         id: z.string().uuid().optional(),
         scope: z.enum(['inbox', 'sent', 'all']).default('inbox'),
         closed: z.boolean().default(false).describe('list: include closed tasks'),
@@ -390,6 +392,26 @@ export function registerTools(server: McpServer, me: Me) {
         return ok(`Claimed (workstream ${r[0].slug}; brief for more). ${DATA}\n\nTask from ${r[0].from_name}: ${r[0].task}\n\nContext:\n${r[0].context}` +
           (r[0].owner ? `\n\nOwner: ${r[0].owner}. Get the answer from there.` : '') +
           '\n\nFind where the answer lives first; if you cannot see it from here, ask its owner or complete as needs_input.')
+      }
+      if (a.action === 'forward') {
+        if (!a.owner) return fail('forward needs owner: the bot or chat that should answer.')
+        const note = `\n\nForwarded by ${me.name}${a.by ? ` / ${a.by}` : ''} to ${a.owner}${a.result ? `: ${a.result}` : ''}`
+        const r = await sql<{ workstream_id: string; slug: string; task: string; to_agent: string; to_participant: string | null; urgent: boolean; from_name: string }[]>`
+          update codelegate.handoffs h set status = 'pending', claimed_by = null, claimed_at = null, owner = ${a.owner},
+                 context = h.context || ${note}, result = null, checked = null, not_checked = null, completed_at = null
+            from codelegate.workstreams w, codelegate.participants p
+           where h.id = ${a.id} and w.id = h.workstream_id and p.id = h.from_participant and h.to_agent = ${me.agent}
+             and (h.to_participant is null or h.to_participant = ${me.id})
+             and (h.status in ('pending', 'needs_input') or (h.status = 'claimed' and h.claimed_by = ${me.id}))
+          returning h.workstream_id, w.slug, h.task, h.to_agent, h.to_participant, h.urgent, p.name as from_name`
+        if (!r[0]) return fail('Cannot forward: not addressed to your side, claimed by another account, or already finished.')
+        await touch(me, r[0].workstream_id, 'write')
+        const w = await wakeFor(a.id, r[0].to_agent, r[0].to_participant, a.owner, r[0].urgent, {
+          event: 'task', id: a.id, workstream: r[0].slug, from: r[0].from_name, owner: a.owner, task: r[0].task,
+          instructions: 'Use codelegate: task claim, answer from where the answer lives, then task complete with what you checked.',
+        })
+        return ok(`Task ${a.id} is back in the queue for ${a.owner}. ` +
+          (w.startsWith('woke') ? `Woken now (${w}).` : `It is picked up when ${a.owner} checks codelegate tasks; tell the user to say "check codelegate tasks" there.`))
       }
       if (a.action === 'complete') {
         if (!a.outcome || !a.result || !a.checked || a.not_checked === undefined) {

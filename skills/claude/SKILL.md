@@ -22,7 +22,7 @@ A "checkpoint due" notice means do it now. If something I saved was wrong, save 
 
 **Handing off** — `handoff` when another agent is better placed (GrokBot: websites and apps on its cloud computer, X and live search, long background work). Context must carry the goal, constraints, links, what is done and what "done" means. Set `owner` to the bot or chat that holds the answer when known. Set `urgent` only when the user wants it done now (it costs the other side a run); otherwise it waits in the queue. Tell the user.
 
-**Answering a task** — when asked to check tasks: `task` list, claim, find where the answer lives (if not visible from here, ask the user or complete as needs_input), then complete with outcome, result, checked, not_checked. "done" only if every relevant source was checked. If my answer later proves wrong, `task` correct.
+**Answering a task** — when asked to check tasks: `task` list, claim, find where the answer lives (if another bot or chat owns it, `task` forward with that owner; if nobody can be named, ask the user or complete as needs_input), then complete with outcome, result, checked, not_checked. "done" only if every relevant source was checked. If my answer later proves wrong, `task` correct.
 
 To update this skill, when the user says "update your codelegate skill": call `status` with skill "claude" and save the returned text as the codelegate skill.
 

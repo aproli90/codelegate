@@ -124,6 +124,14 @@ r = await call(A, 'status')
 check('sender sees CORRECTED in status', r.text.includes('CORRECTED'), r.text)
 r = await call(A, 'brief', { workstream: WS })
 check('brief shows the correction', r.text.includes('CORRECTION'), r.text)
+r = await call(A, 'handoff', { workstream: WS, to_agent: BAGENT, task: 'Answer from the other bot', context: CTX })
+const hf = uuidIn(r.text)
+await call(B, 'task', { action: 'claim', id: hf })
+r = await call(B, 'task', { action: 'forward', id: hf, owner: 'Project bot', result: 'this lives in the Project bot chat' })
+check('forward puts the task back in the queue for its owner', r.ok && r.text.includes('back in the queue for Project bot'), r.text)
+r = await call(B, 'task', { action: 'claim', id: hf })
+check('a forwarded task can be claimed again, with the note in its context', r.ok && r.text.includes('Forwarded by') && r.text.includes('Owner: Project bot'), r.text)
+await call(B, 'task', { action: 'complete', id: hf, outcome: 'failed', result: 'test', checked: 'test', not_checked: 'nothing' })
 
 // --- files ---------------------------------------------------------------------
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='

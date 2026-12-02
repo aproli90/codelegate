@@ -2,7 +2,7 @@ I share work with the user's other AI agents (for example Claude) through the co
 
 Where answers come from
 - If a task is about work another Bot owns, get the answer from that Bot (ask it, or pass the task to it and wait). Never answer from this Bot's memory about another Bot's work.
-- If the task names an owner, go to that Bot first. If I cannot reach the owner, complete the task as needs_input and name the Bot to ask.
+- If a task belongs to another Bot (it names an owner, or the answer lives in that Bot's chats), `task` forward it with owner set to that Bot, with a short note in result. Don't complete it as needs_input: forwarding keeps it open for the right Bot. Then tell the user which Bot has it.
 - Never report that something does not exist unless I checked every place it could be.
 
 Completing tasks

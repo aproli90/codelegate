@@ -17,7 +17,7 @@ Ask these together, in one message (use a form or multiple-choice card if your i
 
 1. **Which agents do you want to connect?** For example: Claude (claude.ai or desktop), Claude Code, GrokBot, Cursor, ChatGPT, Codex, other. At least two.
 2. **For each, how many accounts?** (Two Claude accounts means two separate connections.)
-3. **GrokBot only: which one Bot should take tasks from the other agents?** Usually your main Bot. (The connector is account-wide, and its own instructions travel with it, so every Bot already saves findings and uses codelegate without any per-Bot setup. Only this one Bot gets the skill and, if you want, the wake-up routine.)
+3. **GrokBot only: which one Bot should take tasks from the other agents?** Usually your main Bot. It gets the skill and, if wanted, the wake-up routine. Tell the person plainly: the connector is account-wide, so every Bot, including ones created earlier, can use codelegate; but GrokBot has no setting that applies rules to all Bots, so the other Bots use codelegate when the person asks them to (or when a chat is clearly about shared work), not automatically.
 4. **How eagerly should tasks wake an agent?** Explain the trade-off in one line each and ask per wakeable account: `never` (tasks wait until the person next talks to that agent; zero background runs), `urgent` (default: only tasks marked urgent wake the owning bot), `always` (every task wakes the owning bot; one run per task).
 5. **How can I reach Supabase?** a) I have a Supabase connector/MCP tool, b) I can run commands in a terminal, c) neither (the person will click through the dashboard with your guidance).
 6. **Do you already have a free Supabase project for this, or should we make one?** Recommend a new free project used only for codelegate, so agent data never sits next to app data.
@@ -88,7 +88,8 @@ Do these one agent at a time, with the person. After each, run its check.
 
 ### GrokBot
 1. Connector: send any Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or use Connect apps in the sidebar. Connectors are account-wide: every Bot on the account can then use it, including Bots created later. Nothing to repeat per Bot.
-2. Skill, on the one Bot chosen in Step 0 only: send it "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md). Other Bots need nothing: the connector's own instructions and tool descriptions tell every Bot to save findings, decisions, artifacts and anything the person asks to save or remember.
+2. Skill, on the one Bot chosen in Step 0 only: send it "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md). That Bot then saves findings, decisions and artifacts on its own.
+   Other Bots need no setup to *use* codelegate. A Bot loads a connector's tools only when it decides to use that connector, so a Bot without the skill saves when the person says so ("save this to codelegate"). If the person wants another Bot to save on its own too, send that Bot the same skill message; it is one message per Bot and optional.
 3. Urgent wake-ups (optional): on that same Bot, send "Create this routine, exactly as written:" followed by [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), and "Show me the routine's webhook URL; do not print its key."
 4. Register each routine. The person copies the routine's **key** from the Bot's routine panel (the Bot cannot read it), then either runs in SQL:
    ```sql

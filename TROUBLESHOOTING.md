@@ -75,7 +75,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 
 ## Using it
 
-- **An agent saves only when you say "codelegate", or saves "this" to its own notes instead.** The rule to save findings and "save this" requests travels with the connector (server instructions and the `save` tool description), so check the agent is on the latest server: redeploy the function, then start a new chat (tool lists are read when a chat starts). If one agent still ignores it, add the codelegate skill to that agent.
+- **A GrokBot saves only when you say "codelegate", or saves "this" to its own notes instead.** Expected for a Bot without the codelegate skill: GrokBot loads a connector's tools only when a chat seems to need them, and it has no setting that applies rules to every Bot. Say "save this to codelegate", or give that Bot the skill (one message). For Claude, check the connector is on in that chat and the skill is the latest version.
 
 | Symptom | Cause | Fix |
 |---|---|---|

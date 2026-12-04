@@ -29,7 +29,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 |---|---|---|
 | 404 at `/functions/v1/codelegate` | Function not deployed, or deployed under another name | Deploy with the exact name `codelegate` |
 | 401 with a Supabase JWT message instead of `Missing or invalid codelegate key` | "Verify JWT" is on | Redeploy with `--no-verify-jwt` / verify_jwt false / the dashboard toggle off. `supabase/config.toml` sets it for CLI deploys |
-| Deploy error `Module not found` / import map errors | `deno.json` missing from the deploy, or import map not set | Deploy all five files and set the import map to `deno.json` |
+| Deploy error `Module not found` / import map errors | `deno.json` missing from the deploy, or import map not set | Deploy all six files and set the import map to `deno.json` |
 | 500 / "worker boot error" | A file is missing or was pasted incompletely | Compare each file with the repo, redeploy; Dashboard → Edge Functions → codelegate → Logs shows the line |
 | Errors mentioning `SUPABASE_DB_URL` | Function running outside Supabase (local serve without env) | Use `supabase functions serve` with the local stack, or test the deployed URL |
 | `No service key available to the function` on file tools | The project exposes neither `SUPABASE_SERVICE_ROLE_KEY` nor `SUPABASE_SECRET_KEYS` to functions | Project Settings → API keys: make sure a secret/service key exists, then redeploy |
@@ -50,7 +50,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 |---|---|---|
 | Claude: "Couldn't connect" / connector shows an error | URL wrong, or OAuth fields filled in | Re-add with the exact URL and empty OAuth fields; test the URL in a browser (expect the 401 JSON) |
 | Claude: custom connector option missing | Plan or organization setting | Check the Claude plan; on Team/Enterprise ask an owner to allow custom connectors |
-| Claude: tools appear but the skill is not used | Skill not saved, or not triggered | Customize → Skills: check `codelegate` is on; mention "codelegate" in the request |
+| Claude: tools appear but the skill is not used | Skill missing, switched off or out of date | Customize → Skills: check `codelegate` is on; say "update your codelegate skill". Test with "catch up" in a new chat |
 | Claude Code: `/mcp` shows failed | Wrong transport | Use `--transport http`; remove and re-add |
 | Grok: "custom connectors are not available" | Plan without custom connectors, or a Business/Enterprise workspace where an admin must provision it | Check the Grok plan; ask the workspace admin |
 | Grok: the server's URL "is not reachable" | Grok only reaches public URLs | The Supabase function URL is public; check for typos. Local servers need a tunnel |
@@ -58,6 +58,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | An agent still shows old tools or a missing tool | The client cached the tool list | Refresh/reconnect the connector, or start a new chat |
 | Several Bots answer as the same account | Expected: Bots on one Grok account share one key | Each Bot fills `by` with its own name; use `owner` to route tasks to a Bot |
 | Cursor shows codelegate red | Transport or URL | Use the URL form (`"url": "…"`) in `.cursor/mcp.json`; restart Cursor |
+| Cursor ignores the codelegate rule | The rule file has no `alwaysApply: true` front matter | Add it (SETUP Step 5, Cursor) |
 | A client supports only local servers | No remote MCP support | Use `npx -y mcp-remote <connector URL>` as the server command |
 
 ## Wake-ups (urgent tasks)
@@ -65,19 +66,20 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Handoff says "Queued" even though it was urgent | `urgent` was not set, or no wake-up is registered for that agent | Ask the agent to mark it urgent; `status` lists wakeable Bots per account |
-| "could not wake (no wake-up webhook for that agent)" | No Bot registered for that account | Register it with `set_wake` (Step 5, GrokBot) |
-| The wrong Bot woke | `owner` did not match a Bot name, so the default Bot woke | Use the Bot's exact name as `owner`; `admin` → `list` shows registered names |
+| "not woken (no wake-up set for that agent, or its wake-ups are off)" | No Bot registered for that account, or its wake mode is `never` | Register one with `set_wake` (Step 5, GrokBot), or change the mode with `set_mode` |
+| "<Bot> has no wake-up, so nothing was woken" | The task names an owner Bot that has no routine registered | Expected: another Bot cannot answer for it. Say "check codelegate tasks" in that Bot, or give it a routine and `set_wake` |
+| The wrong Bot woke | The task named no `owner`, so the default Bot woke | Name the owning Bot exactly; `admin` → `list` shows registered names. A woken Bot that finds the task belongs elsewhere forwards it |
 | Wake result `HTTP 401` | Wrong or regenerated routine key | Copy the key again from the routine panel; `set_wake` again (it replaces the old one) |
 | Wake result `HTTP 404` | Routine deleted or URL changed | Recreate the routine; `set_wake` with the new URL |
 | GrokBot says it cannot pass the routine key | The Bot never sees its own routine key, by design | The person copies the key and runs `set_wake` in SQL or through an admin-connected assistant |
-| The routine fires but the Bot does nothing | Routine instruction not updated, or the connector is off for that Bot | Paste `skills/grok-bot/ROUTINE.md` again; switch the connector on for that Bot |
+| The routine fires but the Bot does nothing | The routine's instruction is old, or the Bot has no skill (or an old one) | Have the Bot set its routine instruction to `skills/grok-bot/ROUTINE.md`, and say "update your codelegate skill" there |
 | Routine woke but the task was already claimed | Another account or Bot claimed it first | Expected; claims are exclusive. Unfinished claims return to the queue after 24 hours |
 
 ## Using it
 
-- **An agent uses codelegate only when you say "codelegate"; "log it" goes to its own memory.** The standing trigger is missing (SETUP Step 5): the connector's own instructions only reach an app after it has decided to use the connector. Claude: add or update the skill. GrokBot: see the next item. ChatGPT: paste the paragraph from SETUP into Custom instructions; "remember this" does not last if ChatGPT's memory is off.
+- **An agent uses codelegate only when you say "codelegate"; "log it" goes to its own memory.** The standing trigger is missing (SETUP Step 5): the connector's own instructions only reach an app after it has decided to use the connector. Claude: add or update the skill. GrokBot: send the shared fact from Step 5 to the main Bot. ChatGPT: paste the paragraph from SETUP into Custom instructions; "remember this" does not last if ChatGPT's memory is off.
 - **ChatGPT has no Developer mode setting.** Newer accounts add custom MCP servers directly (Settings → Plugins, Apps or Connectors). Look for an option to add a custom server; developer mode is only needed where that option is hidden.
-- **A GrokBot saves only when you say "codelegate", or saves "this" to its own notes instead.** Expected for a Bot without the codelegate skill: GrokBot loads a connector's tools only when a chat seems to need them, and it has no setting that applies rules to every Bot. Say "log it" (set up once in Step 5), or give that Bot the skill (one message). For Claude, check the connector is on in that chat and the skill is the latest version.
+- **A GrokBot doesn't save findings unless told.** Expected for a Bot without the codelegate skill. Say "log it" (works in every Bot once the shared fact from Step 5 is saved), or give that Bot the skill (one message).
 
 | Symptom | Cause | Fix |
 |---|---|---|

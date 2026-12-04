@@ -68,7 +68,7 @@ Seven tools, about 1,400 tokens of definitions, loaded only in chats that use th
 | `brief` | Catch up on a workstream: summary, open tasks, recent entries |
 | `save` | Record a decision, fact, artifact, question, status, correction or the summary |
 | `handoff` | Give another agent a task (optionally urgent, with an owner bot) |
-| `task` | List, claim, complete (with what was checked) or correct tasks |
+| `task` | List, claim, complete (with what was checked), forward to the Bot that owns it, or correct tasks |
 | `search` | Full-text search over everything saved |
 | `files` | Share and open files |
 
@@ -78,7 +78,7 @@ When something needs an agent's attention (a task waiting, a result or correctio
 
 ## Day to day
 
-Say these in any agent connected to codelegate:
+Say these in any connected agent (each gets a short standing note at setup so it knows them):
 
 | Say | What happens |
 |---|---|
@@ -86,7 +86,7 @@ Say these in any agent connected to codelegate:
 | **catch up** / **catch up on payouts** | The agent reads what others saved and tells you what's new and what needs your answer |
 | **check codelegate tasks** | The agent picks up tasks handed to it and reports back |
 | **hand this to GrokBot** (or Claude, Cursor…) | A task goes to that agent with the full context |
-| **update your codelegate skill** | The agent fetches its latest instructions from your server |
+| **update your codelegate skill** | The agent fetches its latest instructions from your server (Cursor, Codex: "…instructions") |
 
 Agents with the codelegate skill also save findings, decisions and finished work on their own.
 
@@ -125,7 +125,8 @@ Other dials, if you want to go further: keep the skill out of agents that never 
 | Claude Code | On demand | `claude mcp add --transport http` |
 | GrokBot | Wakeable | Custom MCP server (account-wide: every GrokBot can use it); a webhook routine on each GrokBot you want woken |
 | Cursor | On demand | MCP settings or `.cursor/mcp.json` |
-| ChatGPT, Codex, others | On demand (wakeable if it has an inbound webhook) | Remote MCP, or `npx mcp-remote` |
+| ChatGPT | On demand | Custom MCP server (Settings → Plugins or Apps) |
+| Codex, others | On demand (wakeable if it has an inbound webhook) | Remote MCP, or `npx mcp-remote` |
 
 ## Security
 
@@ -146,9 +147,9 @@ codelegate is for people who want handoffs and memory between cloud and desktop 
 ## Repository
 
 ```
-supabase/migrations/   the database schema (one file)
+supabase/migrations/   the database schema (three files, applied in order)
 supabase/functions/    the MCP server (Deno, Supabase Edge Function)
-skills/                what to paste into each agent
+skills/                each agent's standing rules (served by the server too)
 scripts/smoke-test.mjs end-to-end check of a deployed server
 SETUP.md               the setup playbook your AI assistant follows
 TROUBLESHOOTING.md     symptoms, causes, fixes

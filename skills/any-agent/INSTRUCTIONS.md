@@ -1,4 +1,4 @@
-Paste this into the agent's standing instructions: Cursor rules (`.cursor/rules/codelegate.mdc`), Codex `AGENTS.md`, or any other agent's system prompt. Without standing instructions, an agent uses codelegate only when the person names it. Where the box is too small (ChatGPT custom instructions), use the short paragraph in SETUP.md's ChatGPT section instead. Replace `<me>` with how this agent should sign its work, for example "Cursor (proctorkit repo)".
+Paste the part below the `---` line into the agent's standing instructions: Cursor rules (`.cursor/rules/codelegate.mdc`), Codex `AGENTS.md`, or any other agent's system prompt. Without standing instructions, an agent uses codelegate only when the person names it. Where the box is too small (ChatGPT custom instructions), use the short paragraph in SETUP.md's ChatGPT section instead. Replace `<me>` with how this agent should sign its work, for example "Cursor (proctorkit repo)".
 
 ---
 

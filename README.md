@@ -99,7 +99,7 @@ Agents with the codelegate skill also save findings, decisions and finished work
 | What | About | When |
 |---|---|---|
 | Tool definitions (7 tools) | 1,400 tokens | When an agent loads the codelegate connector |
-| Server instructions | 330 tokens | Same |
+| Server instructions | 380 tokens | Same |
 | Skill (agent's standing rules) | 450–600 tokens | When the agent works on shared topics |
 | `brief` (catch-up) | under 1,500 tokens | Once per conversation about a workstream |
 | Notice line | 20–60 tokens | Only when a task, result or checkpoint needs attention |

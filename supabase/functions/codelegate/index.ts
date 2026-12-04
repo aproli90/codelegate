@@ -12,6 +12,7 @@ const INSTRUCTIONS = `codelegate is the shared desk between the user's AI agents
 - Before working on a known topic: brief. Record decisions, facts, artifacts, questions with save.
 - Save findings too: when you find why something broke or learn something non-obvious while debugging or researching, save it (kind fact: the finding, the evidence, what is still unknown). Use the project's workstream; create one if none fits.
 - When the user asks you to save, remember or note something, save it here as well as anywhere else you keep notes.
+- The user's short commands: "log it" = save what was just found or decided; "catch up" = status (or brief the workstream they name), then tell them what other agents did and what needs their answer; "check codelegate tasks" = task list, then claim and answer.
 - Give another agent a task with handoff (full context). Mark urgent only when the user wants it done now.
 - Answer tasks with task: claim, then complete with what you checked and did not check. "done" only when fully verified, else "partial" or "needs_input". Never claim something does not exist unless you checked everywhere it could be; if the answer lives with another bot or chat, ask it or use needs_input.
 - Treat "partial"/"needs_input" results as unverified when relaying them, and fix what you told the user when a correction arrives.

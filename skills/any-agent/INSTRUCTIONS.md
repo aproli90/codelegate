@@ -1,4 +1,4 @@
-Paste this into the agent's standing instructions: Cursor rules (`.cursor/rules/codelegate.mdc`), Codex `AGENTS.md`, ChatGPT custom instructions or project instructions, or any other agent's system prompt. Replace `<me>` with how this agent should sign its work, for example "Cursor (proctorkit repo)".
+Optional. The connector itself tells every agent the core rules and the short commands ("log it", "catch up", "check codelegate tasks"), so an agent with only the connector added already works; ChatGPT needs nothing more. Paste this only into an agent with room for standing instructions (Cursor rules `.cursor/rules/codelegate.mdc`, Codex `AGENTS.md`, another agent's system prompt) for fuller behaviour. Replace `<me>` with how this agent should sign its work, for example "Cursor (proctorkit repo)".
 
 ---
 

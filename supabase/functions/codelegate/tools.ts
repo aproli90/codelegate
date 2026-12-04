@@ -161,7 +161,7 @@ export function registerTools(server: McpServer, me: Me) {
   tool(
     'status',
     {
-      description: 'Your account, tasks waiting for you, updates on tasks you sent, workstreams and other agents. Start here.',
+      description: 'Your account, tasks waiting for you, updates on tasks you sent, workstreams and other agents. Start here, and for "catch up" with no topic.',
       inputSchema: z.object({
         skill: z.enum(['claude', 'grok', 'any']).optional().describe('Only when asked to update your codelegate skill: returns its latest text'),
       }),
@@ -212,7 +212,7 @@ export function registerTools(server: McpServer, me: Me) {
   tool(
     'brief',
     {
-      description: 'Catch up on a workstream: summary, open tasks, recent entries (long ones shortened; entry: an #id to read one in full).',
+      description: 'Catch up on a workstream: summary, open tasks, recent entries (long ones shortened; entry: an #id to read one in full). Use for "catch up on <topic>".',
       inputSchema: z.object({ workstream: wsSlug, entries: z.number().int().min(0).max(30).default(8), entry: z.number().int().optional() }),
       annotations: { readOnlyHint: true },
     },
@@ -256,7 +256,7 @@ export function registerTools(server: McpServer, me: Me) {
     {
       description:
         'Record what other agents should know, written to make sense without your chat. Save without being asked: findings from debugging or research ' +
-        '(kind fact: cause, evidence, what is unknown), decisions, finished artifacts, and anything the user asks to save, remember or note. "summary" replaces the workstream summary ' +
+        '(kind fact: cause, evidence, what is unknown), decisions, finished artifacts, and anything the user asks to save, remember or note ("log it"). "summary" replaces the workstream summary ' +
         '(goal, state, decisions, next steps; keep what is still true). "correction" fixes an earlier entry. Creates the workstream if new.',
       inputSchema: z.object({
         workstream: wsSlug,

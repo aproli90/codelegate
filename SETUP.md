@@ -109,10 +109,18 @@ Do these one agent at a time, with the person. After each, run its check.
 2. Instructions: save [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) as `.cursor/rules/codelegate.mdc`.
 3. **Check:** the MCP settings show codelegate green with 7 tools; ask the agent to call `status`.
 
-### ChatGPT, Codex and other MCP clients
-- Remote HTTP MCP support varies by client and plan (ChatGPT needs developer mode for custom connectors). Add the connector URL as a remote MCP server.
-- A client that only supports local (stdio) servers can use the bridge `npx -y mcp-remote <connector URL>` as the server command.
-- Instructions: [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) in its custom instructions or `AGENTS.md`.
+### ChatGPT
+Needs a paid plan with developer mode, on chatgpt.com (the mobile app has no settings for it). One-time setup; nothing to paste into custom instructions, because the connector carries its own rules and the short commands.
+1. Settings → Apps (or "Apps & Connectors") → Advanced settings → turn on **Developer mode**.
+2. Settings → Apps → **Create app**. Name `codelegate`, MCP server URL = its connector URL, Authentication **No authentication** (the key is in the URL), tick that you trust it → Create.
+3. In each chat that should use codelegate: **+** → Developer mode → turn on codelegate. ChatGPT asks to confirm each action that writes; that is ChatGPT's own safeguard.
+4. **Check:** "call codelegate status" answers "You are chatgpt-main (chatgpt)".
+
+ChatGPT has no inbound webhook, so tasks for it wait until the person says "check codelegate tasks" there.
+
+### Codex and other MCP clients
+- Add the connector URL as a remote (HTTP) MCP server. A client that only supports local (stdio) servers can use the bridge `npx -y mcp-remote <connector URL>` as the server command.
+- Optional, for fuller behaviour: [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) in its standing instructions or `AGENTS.md`.
 - **Check:** `status` answers with the right account.
 
 ## Step 6: Round trip

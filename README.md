@@ -148,6 +148,7 @@ codelegate is for people who want handoffs and memory between cloud and desktop 
 
 ```
 supabase/migrations/   the whole database in one file, safe to rerun
+TODO.md                ideas not built yet
 supabase/functions/    the MCP server (Deno, Supabase Edge Function)
 skills/                each agent's rules and setup texts (the server serves the skills)
 scripts/smoke-test.mjs end-to-end check of a deployed server

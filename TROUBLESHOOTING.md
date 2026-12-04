@@ -75,6 +75,8 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 
 ## Using it
 
+- **An agent uses codelegate only when you say "codelegate"; "log it" goes to its own memory.** The standing trigger is missing (SETUP Step 5): the connector's own instructions only reach an app after it has decided to use the connector. Claude: add or update the skill. GrokBot: see the next item. ChatGPT: paste the paragraph from SETUP into Custom instructions; "remember this" does not last if ChatGPT's memory is off.
+- **ChatGPT has no Developer mode setting.** Newer accounts add custom MCP servers directly (Settings → Plugins, Apps or Connectors). Look for an option to add a custom server; developer mode is only needed where that option is hidden.
 - **A GrokBot saves only when you say "codelegate", or saves "this" to its own notes instead.** Expected for a Bot without the codelegate skill: GrokBot loads a connector's tools only when a chat seems to need them, and it has no setting that applies rules to every Bot. Say "log it" (set up once in Step 5), or give that Bot the skill (one message). For Claude, check the connector is on in that chat and the skill is the latest version.
 
 | Symptom | Cause | Fix |

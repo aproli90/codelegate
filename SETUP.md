@@ -76,10 +76,23 @@ Give each URL only to the person, for its own agent. The admin URL is for mainte
 
 Do these one agent at a time, with the person. After each, run its check.
 
+Every agent needs two things, or it will only use codelegate when the person types "codelegate":
+1. **The connector** (the URL from Step 4).
+2. **A standing trigger in a place the app applies to every chat**: a skill, custom instructions, rules or a shared profile fact. A connector's own instructions are not enough: apps read them only after they have decided to use the connector, and "log it" or "catch up" alone does not make them decide that.
+
+| Agent | Connector | Standing trigger |
+|---|---|---|
+| Claude | Custom connector | The codelegate skill |
+| GrokBot | Custom MCP server (account-wide) | Skill on the main Bot, plus a shared profile fact for every other Bot |
+| ChatGPT | Custom MCP server | A short paragraph in custom instructions |
+| Cursor, Codex, others | MCP server settings | Rules file or `AGENTS.md` |
+
+The trigger check is the same everywhere: in a **new** chat, without naming codelegate, say "catch up". The agent should call codelegate and report what other agents did. If it answers from its own memory, the standing trigger is missing.
+
 ### Claude (claude.ai, desktop, mobile)
 1. Customize → Connectors → **+** → Add custom connector. Name `codelegate`, URL = its connector URL, OAuth fields empty → Add. (Availability of custom connectors depends on the Claude plan; on Team/Enterprise an owner may need to allow them.)
 2. Skill: add [`skills/claude/SKILL.md`](skills/claude/SKILL.md) under Customize → Skills, or ask Claude in a chat to "save this as a skill" and paste the file.
-3. **Check:** in a new chat, "Call codelegate status." It answers "You are claude-main (claude)".
+3. **Check:** in a new chat, "Call codelegate status." It answers "You are claude-main (claude)". Then the trigger check: in another new chat, "catch up".
 
 ### Claude Code
 1. `claude mcp add --transport http codelegate <connector URL>` (add `--scope user` to use it in every project).
@@ -102,7 +115,7 @@ Do these one agent at a time, with the person. After each, run its check.
    ```
    or gives it to an assistant connected with the admin URL (`admin` tool, action `set_wake`). Use the Bot's real name: handoffs whose `owner` matches it wake that Bot.
 5. Wake mode: if the person chose something other than `urgent` in Step 0, set it: `update codelegate.participants set wake_mode = '<never|always>' where name = 'grok-main';` (or `admin` → `set_mode`).
-6. **Check:** the Bot's `status` call answers "You are grok-main (grok)", and its account line lists the Bots and when they are woken.
+6. **Check:** the Bot's `status` call answers "You are grok-main (grok)", and its account line lists the Bots and when they are woken. Then the trigger check in the main Bot and in one other Bot: "catch up".
 
 ### Cursor
 1. Settings → MCP → Add new MCP server, type HTTP/Streamable HTTP, URL = its connector URL (or add `{"mcpServers":{"codelegate":{"url":"<connector URL>"}}}` to `.cursor/mcp.json`).
@@ -110,18 +123,22 @@ Do these one agent at a time, with the person. After each, run its check.
 3. **Check:** the MCP settings show codelegate green with 7 tools; ask the agent to call `status`.
 
 ### ChatGPT
-Needs a paid plan with developer mode, on chatgpt.com (the mobile app has no settings for it). One-time setup; nothing to paste into custom instructions, because the connector carries its own rules and the short commands.
-1. Settings → Apps (or "Apps & Connectors") → Advanced settings → turn on **Developer mode**.
-2. Settings → Apps → **Create app**. Name `codelegate`, MCP server URL = its connector URL, Authentication **No authentication** (the key is in the URL), tick that you trust it → Create.
-3. In each chat that should use codelegate: **+** → Developer mode → turn on codelegate. ChatGPT asks to confirm each action that writes; that is ChatGPT's own safeguard.
-4. **Check:** "call codelegate status" answers "You are chatgpt-main (chatgpt)".
+Needs a paid plan, set up on chatgpt.com (the mobile app has no settings for it). Menu names change often; look for where ChatGPT adds apps, plugins or connectors.
+1. Connector: Settings → **Plugins** (called Apps or Connectors on some accounts) → add a custom MCP server. Name `codelegate`, URL = its connector URL, authentication **none** (the key is in the URL). If there is no option to add a custom server, turn on **Developer mode** under the same page's advanced settings first.
+2. Standing trigger: Settings → Personalization → **Custom instructions**, paste:
+   ```text
+   I use the codelegate connector as shared memory with my other AI agents. When I say "log it", save what we just found or decided to codelegate (not only your own memory). When I say "catch up" or "catch up on <topic>", check codelegate and tell me what my other agents did and what needs my answer. When I say "check codelegate tasks", pick up tasks waiting for you there.
+   ```
+   Use custom instructions, not "remember this": with ChatGPT's memory turned off, a remembered rule lasts only for that chat (tested 4 Dec 2026). The full [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) is too long for this box; the connector's own instructions cover the rest once it is in use.
+3. If ChatGPT shows codelegate as something to switch on per chat (for example **+** → Developer mode → codelegate), switch it on in chats that should use it. ChatGPT may ask to confirm actions that write; that is its own safeguard.
+4. **Check:** "call codelegate status" answers "You are chatgpt-main (chatgpt)". Then the trigger check in a new chat: "catch up".
 
 ChatGPT has no inbound webhook, so tasks for it wait until the person says "check codelegate tasks" there.
 
 ### Codex and other MCP clients
 - Add the connector URL as a remote (HTTP) MCP server. A client that only supports local (stdio) servers can use the bridge `npx -y mcp-remote <connector URL>` as the server command.
-- Optional, for fuller behaviour: [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) in its standing instructions or `AGENTS.md`.
-- **Check:** `status` answers with the right account.
+- Standing trigger: [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) in its standing instructions or `AGENTS.md` (or, where the box is small, the ChatGPT paragraph above).
+- **Check:** `status` answers with the right account; then the trigger check.
 
 ## Step 6: Round trip
 

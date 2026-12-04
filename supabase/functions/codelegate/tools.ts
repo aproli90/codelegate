@@ -26,7 +26,7 @@ const ENTRY_PREVIEW = 400
 // Bump SERVER_VERSION on every release. Bump SCHEMA_VERSION (and codelegate.schema_version() in the
 // database file) when the server needs something new in the database; until the database file is run
 // again, every reply carries a notice saying so, and nothing else changes.
-export const SERVER_VERSION = '1.3.0'
+export const SERVER_VERSION = '1.3.1'
 const SCHEMA_VERSION = 2
 let dbSchema = 0
 async function schemaBehind(): Promise<boolean> {
@@ -505,7 +505,7 @@ export function registerTools(server: McpServer, me: Me) {
     {
       description:
         'Share files (up to 50 MB). upload: pass the file itself in file (ChatGPT: images you generated or files in the chat), or a small file (≤2.5 MB) as base64. ' +
-        'upload_url: get a link to PUT a file with curl. list: files in a workstream. link: a temporary download link.',
+        'upload_url (only with a shell and internet, e.g. Claude Code, GrokBot): a link to PUT a file with curl. list: files in a workstream. link: a temporary download link.',
       inputSchema: z.object({
         action: z.enum(['upload_url', 'upload', 'list', 'link']),
         workstream: wsSlug.optional(),
@@ -545,6 +545,10 @@ export function registerTools(server: McpServer, me: Me) {
            where w.slug = ${a.workstream} order by f.created_at desc limit 50`
         if (!rows.length) return ok('No files.')
         return ok([DATA, ...rows.map((r) => `- ${r.id} ${r.filename} (${r.arrived ? `${r.size} bytes` : 'upload not received'}) by ${r.name}, ${iso(r.created_at)}${r.note ? `: ${r.note}` : ''}`)].join('\n'))
+      }
+      // ChatGPT's code sandbox has no internet, so an upload link is a dead end there; point it at `file`.
+      if (a.action === 'upload_url' && me.agent === 'chatgpt') {
+        return fail('ChatGPT cannot reach an upload link from its sandbox. Call files with action upload and put the image or file itself in file (ChatGPT attaches it).')
       }
       const filename = a.filename ?? a.file?.file_name
       if (!filename) return fail('filename is required.')

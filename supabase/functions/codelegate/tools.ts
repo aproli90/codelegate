@@ -26,7 +26,7 @@ const ENTRY_PREVIEW = 400
 // Bump SERVER_VERSION on every release. Bump SCHEMA_VERSION (and codelegate.schema_version() in the
 // database file) when the server needs something new in the database; until the database file is run
 // again, every reply carries a notice saying so, and nothing else changes.
-export const SERVER_VERSION = '1.2.1'
+export const SERVER_VERSION = '1.3.0'
 const SCHEMA_VERSION = 2
 let dbSchema = 0
 async function schemaBehind(): Promise<boolean> {
@@ -504,17 +504,27 @@ export function registerTools(server: McpServer, me: Me) {
     'files',
     {
       description:
-        'Share files (up to 50 MB). upload_url: get a link to PUT a file with curl. upload: send a small file (≤2.5 MB) as base64. list: files in a workstream. link: a temporary download link.',
+        'Share files (up to 50 MB). upload: pass the file itself in file (ChatGPT: images you generated or files in the chat), or a small file (≤2.5 MB) as base64. ' +
+        'upload_url: get a link to PUT a file with curl. list: files in a workstream. link: a temporary download link.',
       inputSchema: z.object({
         action: z.enum(['upload_url', 'upload', 'list', 'link']),
         workstream: wsSlug.optional(),
         filename: z.string().min(1).max(200).optional(),
         content_type: z.string().max(120).optional(),
         base64: z.string().max(3_500_000).optional(),
+        // ChatGPT passes generated or attached files here (see _meta below); the server downloads them.
+        file: z.strictObject({
+          download_url: z.string().url(),
+          file_id: z.string(),
+          mime_type: z.string().optional(),
+          file_name: z.string().optional(),
+        }).optional().describe('upload: the file itself'),
         note: z.string().max(2000).optional(),
         id: z.string().uuid().optional(),
         minutes: z.number().int().min(1).max(1440).default(60),
       }),
+      // Tells ChatGPT that `file` takes a real file (one it generated or one in the chat) and to send a download link.
+      _meta: { 'openai/fileParams': ['file'] },
     },
     async (a) => {
       if (a.action === 'link') {
@@ -536,7 +546,10 @@ export function registerTools(server: McpServer, me: Me) {
         if (!rows.length) return ok('No files.')
         return ok([DATA, ...rows.map((r) => `- ${r.id} ${r.filename} (${r.arrived ? `${r.size} bytes` : 'upload not received'}) by ${r.name}, ${iso(r.created_at)}${r.note ? `: ${r.note}` : ''}`)].join('\n'))
       }
-      if (!a.filename) return fail('filename is required.')
+      const filename = a.filename ?? a.file?.file_name
+      if (!filename) return fail('filename is required.')
+      a.filename = filename
+      a.content_type ??= a.file?.mime_type
       const ws = await ensureWs(a.workstream, undefined, me)
       const path = `${ws.slug}/${crypto.randomUUID()}-${safeName(a.filename)}`
       const f = await sql<{ id: string }[]>`
@@ -556,13 +569,29 @@ export function registerTools(server: McpServer, me: Me) {
         await record()
         return ok(`File ${f[0].id}. Upload within 2 hours:\ncurl -X PUT -H "Content-Type: ${a.content_type ?? 'application/octet-stream'}" --data-binary @"<file>" "${data.signedUrl}"`)
       }
-      if (!a.base64) return fail('base64 is required.')
       let bytes: Uint8Array
-      try {
-        bytes = decodeBase64(a.base64.replace(/^data:[^,]*,/, ''))
-      } catch {
-        await sql`delete from codelegate.files where id = ${f[0].id}`
-        return fail('base64 could not be decoded.')
+      if (a.file) {
+        // A file handed over by the client (ChatGPT): fetch it from its short-lived https link.
+        try {
+          if (!a.file.download_url.startsWith('https://')) throw new Error('the file link must be https')
+          const res = await fetch(a.file.download_url, { signal: AbortSignal.timeout(30000) })
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          if (Number(res.headers.get('content-length') ?? 0) > 50 * 1024 * 1024) throw new Error('larger than 50 MB')
+          bytes = new Uint8Array(await res.arrayBuffer())
+          if (bytes.length > 50 * 1024 * 1024) throw new Error('larger than 50 MB')
+          a.content_type ??= res.headers.get('content-type') ?? undefined
+        } catch (e) {
+          await sql`delete from codelegate.files where id = ${f[0].id}`
+          return fail(`Could not fetch the file: ${(e as Error).message}`)
+        }
+      } else {
+        if (!a.base64) return fail('upload needs file (the file itself) or base64.')
+        try {
+          bytes = decodeBase64(a.base64.replace(/^data:[^,]*,/, ''))
+        } catch {
+          await sql`delete from codelegate.files where id = ${f[0].id}`
+          return fail('base64 could not be decoded.')
+        }
       }
       const { error } = await bucket().upload(path, bytes, { contentType: a.content_type ?? 'application/octet-stream' })
       if (error) {

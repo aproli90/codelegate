@@ -70,7 +70,7 @@ Seven tools, about 1,400 tokens of definitions, loaded only in chats that use th
 | `handoff` | Give another agent a task (optionally urgent, with an owner bot) |
 | `task` | List, claim, complete (with what was checked), forward to the Bot that owns it, or correct tasks |
 | `search` | Full-text search over everything saved |
-| `files` | Share and open files |
+| `files` | Share and open files (ChatGPT can pass images it generates straight in) |
 
 An `admin` tool appears only for admin keys: add agents, rotate keys, register wake-ups, delete workstreams.
 

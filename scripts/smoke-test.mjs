@@ -153,17 +153,24 @@ r = await call(B, 'files', { action: 'link', id: f1, minutes: 5 })
 const dl = r.text.split('\n').find((l) => l.startsWith('https://'))
 check('files link', r.ok && !!dl, r.text)
 if (dl) check('download matches upload', Buffer.from(await (await fetch(dl)).arrayBuffer()).toString('base64') === png)
+// ChatGPT's way: it passes a file object with a download link (declared through openai/fileParams).
+const filesTool = tl.find((t) => t.name === 'files')
+check('files declares file for ChatGPT (openai/fileParams)', JSON.stringify(filesTool?._meta ?? {}).includes('"openai/fileParams":["file"]'), JSON.stringify(filesTool?._meta))
+if (dl) {
+  r = await call(A, 'files', { action: 'upload', workstream: WS, file: { download_url: dl, file_id: 'file_smoke', mime_type: 'image/png', file_name: 'from-chatgpt.png' } })
+  check('files upload with a file object fetches it', r.ok && r.text.includes('from-chatgpt.png') && r.text.includes('(70 bytes)'), r.text)
+}
 r = await call(B, 'files', { action: 'upload_url', workstream: WS, filename: 'notes.txt', content_type: 'text/plain' })
 const up = r.text.match(/"(https:[^"]+)"$/m)?.[1]
 check('files upload_url', r.ok && !!up, r.text)
 if (up) check('PUT to upload link', (await fetch(up, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: 'hello' })).ok)
 r = await call(A, 'files', { action: 'list', workstream: WS })
-check('files list', r.ok && r.text.includes('pixel.png') && r.text.includes('notes.txt') && !r.text.includes('not received'), r.text)
+check('files list', r.ok && r.text.includes('pixel.png') && r.text.includes('notes.txt') && r.text.includes('from-chatgpt.png') && !r.text.includes('not received'), r.text)
 }
 
 // --- cleanup -------------------------------------------------------------------
 r = await call(ADMIN_KEY, 'admin', { action: 'delete_workstream', workstream: WS })
-check('admin delete_workstream removes the workstream and its files', r.ok && r.text.includes(process.env.SKIP_FILES ? 'Deleted' : '2 file'), r.text)
+check('admin delete_workstream removes the workstream and its files', r.ok && r.text.includes(process.env.SKIP_FILES ? 'Deleted' : '3 file'), r.text)
 await call(ADMIN_KEY, 'admin', { action: 'deactivate', account: `t-${RUN}-a` })
 await call(ADMIN_KEY, 'admin', { action: 'deactivate', account: `t-${RUN}-b` })
 

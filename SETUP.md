@@ -121,7 +121,7 @@ Then register it: `select codelegate.set_wake('grok-main', '<main Bot name>', '<
 >    *the text of [`skills/chatgpt/CUSTOM-INSTRUCTIONS.md`](skills/chatgpt/CUSTOM-INSTRUCTIONS.md)*
 > 3. Check: in a new chat, say **catch up**. If ChatGPT asks to switch codelegate on for the chat, or to confirm a call, allow it.
 
-Custom instructions are the standing trigger because "remember this" does not last when ChatGPT's memory is off (tested 4 Dec 2026). ChatGPT can't be woken from outside, so tasks for it wait until the person says "check codelegate tasks" there. It also can't upload what it generates (images, files): its results come back as text, and the person downloads any files from ChatGPT.
+Custom instructions are the standing trigger because "remember this" does not last when ChatGPT's memory is off (tested 4 Dec 2026). ChatGPT can't be woken from outside, so tasks for it wait until the person says "check codelegate tasks" there. Images and files it makes go back through codelegate: ChatGPT passes the file itself to the `files` tool (codelegate asks ChatGPT for files this way).
 
 ### Claude Code
 

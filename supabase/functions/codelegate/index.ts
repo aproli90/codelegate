@@ -6,10 +6,11 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
 
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { accountForKey } from './db.ts'
-import { registerTools } from './tools.ts'
+import { registerTools, SERVER_VERSION } from './tools.ts'
 
 const INSTRUCTIONS = `codelegate is the shared desk between the user's AI agents. Agents cannot see each other's chats; anything another agent needs goes here, grouped by workstream.
 - Before working on a known topic: brief. Record decisions, facts, artifacts, questions with save.
+- When saved entries conflict, the newer one wins (entries are dated, newest first), and a correction overrides what it corrects; when you notice a conflict, update the summary.
 - Save findings too: when you find why something broke or learn something non-obvious while debugging or researching, save it (kind fact: the finding, the evidence, what is still unknown). Use the project's workstream; create one if none fits.
 - When the user asks you to save, remember or note something, save it here as well as anywhere else you keep notes.
 - The user's short commands: "log it" = save what was just found or decided; "catch up" = status (or brief the workstream they name), then tell them what other agents did and what needs their answer; "check codelegate tasks" = task list, then claim and answer.
@@ -22,9 +23,10 @@ const INSTRUCTIONS = `codelegate is the shared desk between the user's AI agents
 function keyFrom(req: Request): string | null {
   const auth = req.headers.get('authorization')
   if (auth?.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim()
+  // The key is the path segment after the function name; any function name works (e.g. a staging copy).
   const parts = new URL(req.url).pathname.split('/').filter(Boolean)
-  const i = parts.lastIndexOf('codelegate')
-  return i >= 0 && parts[i + 1] ? decodeURIComponent(parts[i + 1]) : null
+  const key = parts.map(decodeURIComponent).find((p) => p.startsWith('cd_'))
+  return key ?? null
 }
 
 const unauthorized = () =>
@@ -39,7 +41,7 @@ Deno.serve(async (req) => {
   const me = await accountForKey(key)
   if (!me) return unauthorized()
   const handler = createMcpHandler(() => {
-    const server = new McpServer({ name: 'codelegate', version: '1.0.0' }, { instructions: INSTRUCTIONS })
+    const server = new McpServer({ name: 'codelegate', version: SERVER_VERSION }, { instructions: INSTRUCTIONS })
     registerTools(server, me)
     return server
   }, { responseMode: 'json' })

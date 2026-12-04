@@ -229,4 +229,9 @@ update codelegate.workstreams w
  where e.workstream_id = w.id and coalesce(w.summary, '') = '';
 
 
+-- The database version the server checks. Raise it whenever this file adds something the server
+-- needs, together with SCHEMA_VERSION in supabase/functions/codelegate/tools.ts.
+create or replace function codelegate.schema_version() returns int
+language sql immutable set search_path = '' as $$ select 2 $$;
+
 revoke all on all functions in schema codelegate from public, anon, authenticated;

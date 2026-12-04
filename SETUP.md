@@ -158,12 +158,13 @@ Report anything you could not finish, and why.
 
 ## Updating codelegate
 
-The repo is the source of truth; an update brings an install back in line with it. An assistant with the admin URL and Supabase access can do all of this:
+The repo is the source of truth; an update brings an install back in line with it. An assistant with Supabase access does steps 1 to 3; the person does step 4. Keep this order: each step works with the one before it, so nothing breaks in between and no data is lost.
 
-1. Get the latest repo.
-2. Run the database file again (Step 2). It is safe to rerun and adds whatever is new.
-3. Redeploy the function (Step 3). `skills.ts` is generated from `skills/` by `node scripts/sync-skills.mjs`; CI fails if it is out of date.
-4. In each agent with a skill (Claude, Claude Code, the main GrokBot Bot): **update your codelegate skill**. The agent fetches the new text from the server, which now matches the repo. Cursor and Codex: copy the rule again from `skills/any-agent/INSTRUCTIONS.md`, or say "update your codelegate instructions".
-5. The short texts (the GrokBot shared fact, ChatGPT's custom instructions) only name the commands. Resend them only if their files in `skills/` changed.
+1. **Compare versions.** Any agent's `status` reply starts with "codelegate server X, database Y". The repo's versions are `SERVER_VERSION` and `SCHEMA_VERSION` in `supabase/functions/codelegate/tools.ts`. If both match, there is nothing to do.
+2. **Database first:** run the database file again (Step 2). It only adds what is missing and never deletes data, and the server already running keeps working with it.
+3. **Then the server:** redeploy the function (Step 3). The skills ship inside the server (`skills.ts`, generated from `skills/` by `node scripts/sync-skills.mjs`), so the rules agents fetch always match the server's logic.
+4. **Then the agents:** in each agent with a skill (Claude, Claude Code, the main GrokBot Bot), say **update your codelegate skill**. Cursor and Codex: "update your codelegate instructions". Resend the short texts (GrokBot's shared fact, ChatGPT's custom instructions) only if their files in `skills/` changed.
+
+If the server is ever newer than the database (step 3 done without step 2), every codelegate reply says "codelegate needs a database update" until the database file is run again. Agents pass that on to the person.
 
 From a fork, the **Deploy to Supabase** GitHub workflow does steps 2 and 3.

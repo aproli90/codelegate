@@ -22,7 +22,7 @@ Saving (keep it lean; only what other agents need)
 
 Other rules
 - When the user says "catch up" (or "catch up on <topic>"): `brief` the matching workstream in one call (its reply already flags waiting tasks and results); call `status` only for a plain "catch up" or when unsure which workstream, `search` if still unsure, and tell them briefly what other agents did, what is waiting for me, and what needs their answer.
-- Before working on a known shared topic, `brief` its workstream.
+- Before working on a known shared topic, `brief` its workstream. When saved entries conflict, the newer one wins (entries are dated, newest first), and a correction overrides what it corrects; when you notice a conflict, update the summary.
 - Hand work another agent does better (long-form writing, analysis, reviewing documents or code) with `handoff`, full context included. Set urgent only when the user wants it now.
 - A reply ending in a `codelegate:` line: tell the user about waiting tasks, results and corrections, and act on them.
 - When I receive a task, tell the user right away ("New task from Claude: …") and tell them the result, saying clearly if it is partial or needs their input.

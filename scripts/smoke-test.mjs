@@ -4,6 +4,8 @@
 //   CODELEGATE_URL=https://<ref>.supabase.co/functions/v1/codelegate \
 //   ADMIN_KEY=cd_... node scripts/smoke-test.mjs
 //
+// Or against a server run locally (see CLAUDE.md), with SKIP_FILES=1.
+//
 // Uses the 2025-06-18 streamable-HTTP protocol, as most MCP clients do today.
 const { CODELEGATE_URL: BASE, ADMIN_KEY } = process.env
 if (!BASE || !ADMIN_KEY) {
@@ -60,7 +62,8 @@ check(`agents see 7 tools, no admin (${names.join(', ')})`, names.length === 7 &
 check(`tool definitions are small (~${toolTokens} tokens)`, toolTokens < 2500)
 
 // wake-up targets: two bots on B; both URLs answer 401, which still proves routing
-const hook = (n) => `${BASE}/not-a-key-${n}`
+// Wake targets must be https; any https URL proves routing (the reply names the bot either way).
+const hook = (n) => (BASE.startsWith('https:') ? `${BASE}/not-a-key-${n}` : `https://example.invalid/not-a-key-${n}`)
 await call(ADMIN_KEY, 'admin', { action: 'set_wake', account: `t-${RUN}-b`, bot: 'Master', url: hook(1), key: 'k1', default: true })
 r = await call(ADMIN_KEY, 'admin', { action: 'set_wake', account: `t-${RUN}-b`, bot: 'Project bot', url: hook(2), key: 'k2' })
 check('admin set_wake', r.ok, r.text)
@@ -68,6 +71,7 @@ check('admin set_wake', r.ok, r.text)
 // --- context -----------------------------------------------------------------
 r = await call(A, 'status')
 check('status', r.ok && r.text.includes(`t-${RUN}-b`) && r.text.includes('Project bot'), r.text)
+check('status reports server and database versions, no update notice', /codelegate server [\d.]+, database \d+/.test(r.text) && !r.text.includes('needs a database update'), r.text.slice(0, 200))
 for (const skill of ['claude', 'grok', 'any']) {
   r = await call(A, 'status', { skill })
   check(`status serves the ${skill} skill`, r.ok && /\nBEGIN\n[\s\S]+codelegate[\s\S]+\nEND/.test(r.text), r.text.slice(0, 200))
@@ -139,7 +143,8 @@ r = await call(B, 'task', { action: 'claim', id: hf })
 check('a forwarded task can be claimed again, with the note in its context', r.ok && r.text.includes('Forwarded by') && r.text.includes('Owner: Project bot'), r.text)
 await call(B, 'task', { action: 'complete', id: hf, outcome: 'failed', result: 'test', checked: 'test', not_checked: 'nothing' })
 
-// --- files ---------------------------------------------------------------------
+// --- files (skipped with SKIP_FILES=1: a server run locally has no Supabase Storage) ------
+if (!process.env.SKIP_FILES) {
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 r = await call(A, 'files', { action: 'upload', workstream: WS, filename: 'pixel.png', content_type: 'image/png', base64: png })
 const f1 = uuidIn(r.text)
@@ -154,10 +159,11 @@ check('files upload_url', r.ok && !!up, r.text)
 if (up) check('PUT to upload link', (await fetch(up, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: 'hello' })).ok)
 r = await call(A, 'files', { action: 'list', workstream: WS })
 check('files list', r.ok && r.text.includes('pixel.png') && r.text.includes('notes.txt') && !r.text.includes('not received'), r.text)
+}
 
 // --- cleanup -------------------------------------------------------------------
 r = await call(ADMIN_KEY, 'admin', { action: 'delete_workstream', workstream: WS })
-check('admin delete_workstream removes files too', r.ok && r.text.includes('2 file'), r.text)
+check('admin delete_workstream removes the workstream and its files', r.ok && r.text.includes(process.env.SKIP_FILES ? 'Deleted' : '2 file'), r.text)
 await call(ADMIN_KEY, 'admin', { action: 'deactivate', account: `t-${RUN}-a` })
 await call(ADMIN_KEY, 'admin', { action: 'deactivate', account: `t-${RUN}-b` })
 

@@ -23,6 +23,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | Deleting test files with SQL fails: "Direct deletion from storage tables is not allowed" | Supabase blocks SQL deletes on storage | Use `admin` → `delete_workstream` (it uses the Storage API), or delete in Dashboard → Storage |
 | `psql` asks for a password, or the connection string has `[YOUR-PASSWORD]` | The connection string needs the database password | Dashboard → Project Settings → Database → reset or copy the password |
 | `column "wake_mode" does not exist` from the server | The database file was not run, or an old copy was | Run the current database file again (Step 2) |
+| Replies say "codelegate needs a database update" | The server was updated but the database file was not run again | Run the current database file (Step 2). It keeps all data; the notice disappears on the next call |
 
 ## Server (Step 3)
 

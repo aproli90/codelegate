@@ -23,6 +23,24 @@ const OUTCOME: Record<string, string> = {
 const NOTHING_UNCHECKED = /^\s*(none|nothing|n\/a|na|-)?\.?\s*$/i
 const ENTRY_PREVIEW = 400
 
+// Bump SERVER_VERSION on every release. Bump SCHEMA_VERSION (and codelegate.schema_version() in the
+// database file) when the server needs something new in the database; until the database file is run
+// again, every reply carries a notice saying so, and nothing else changes.
+export const SERVER_VERSION = '1.1.0'
+const SCHEMA_VERSION = 2
+let dbSchema = 0
+async function schemaBehind(): Promise<boolean> {
+  if (dbSchema >= SCHEMA_VERSION) return false
+  try {
+    dbSchema = (await sql<{ v: number }[]>`select codelegate.schema_version() as v`)[0].v
+  } catch {
+    dbSchema = 0
+  }
+  return dbSchema < SCHEMA_VERSION
+}
+const UPDATE_DB = `codelegate needs a database update (server ${SERVER_VERSION} expects database version ${SCHEMA_VERSION}): ` +
+  'tell the user to ask an assistant with Supabase access to run the database file again (SETUP.md, Updating). Existing data is kept.'
+
 type R = { content: { type: 'text'; text: string }[]; isError?: boolean }
 const ok = (t: string): R => ({ content: [{ type: 'text', text: t }] })
 const fail = (t: string): R => ({ content: [{ type: 'text', text: t }], isError: true })
@@ -110,6 +128,7 @@ async function wakeFor(handoffId: string, toAgent: string, toAccount: string | n
 // ---------------------------------------------------------------------------
 async function notices(me: Me, tool: string, action?: string): Promise<string | null> {
   const parts: string[] = []
+  if (await schemaBehind()) parts.push(UPDATE_DB)
   const r = await sql<{ inbox: number; updates: number }[]>`
     select
       (select count(*)::int from codelegate.handoffs
@@ -147,7 +166,14 @@ export function registerTools(server: McpServer, me: Me) {
   const tool = (name: string, config: any, cb: (args: any) => Promise<R>) =>
     // deno-lint-ignore no-explicit-any
     (server as any).registerTool(name, config, async (args: any) => {
-      const result = await cb(args)
+      let result: R
+      try {
+        result = await cb(args)
+      } catch (e) {
+        // An old database is the usual cause of a failing query after an upgrade: say so plainly.
+        if (await schemaBehind()) return fail(UPDATE_DB)
+        throw e
+      }
       try {
         const n = await notices(me, name, args?.action)
         if (n) result.content.push({ type: 'text', text: n })
@@ -172,6 +198,7 @@ export function registerTools(server: McpServer, me: Me) {
         return ok(`Latest codelegate skill for ${skill}. Save it as your codelegate skill (or standing instructions), replacing any older copy, with exactly the text between BEGIN and END; then confirm to the user.\nBEGIN\n${SKILLS[skill]}\nEND`)
       }
       await expireStaleClaims()
+      await schemaBehind() // reads the database version for the first line
       const inbox = await sql<{ id: string; slug: string; task: string; from_name: string; owner: string | null; urgent: boolean }[]>`
         select h.id, w.slug, h.task, p.name as from_name, h.owner, h.urgent
           from codelegate.handoffs h join codelegate.workstreams w on w.id = h.workstream_id
@@ -193,7 +220,7 @@ export function registerTools(server: McpServer, me: Me) {
         select p.name, p.agent, p.wake_mode, string_agg(b.name || case when b.is_default then ' (default)' else '' end, ', ') as bots
           from codelegate.participants p left join codelegate.bots b on b.participant_id = p.id
          where p.active and p.agent <> 'admin' group by p.name, p.agent, p.wake_mode order by p.agent, p.name`
-      const lines = [`You are ${me.name} (${me.agent}).`, '', `Tasks for you (${inbox.length}):`]
+      const lines = [`You are ${me.name} (${me.agent}). codelegate server ${SERVER_VERSION}, database ${dbSchema || '?'}.`, '', `Tasks for you (${inbox.length}):`]
       lines.push(...(inbox.length
         ? inbox.map((h) => `- ${h.id} [${h.slug}]${h.urgent ? ' URGENT' : ''} from ${h.from_name}${h.owner ? `, owner: ${h.owner}` : ''}: ${cut(h.task, 160)}`)
         : ['- none']))
@@ -239,7 +266,7 @@ export function registerTools(server: McpServer, me: Me) {
       const out = [
         `# ${ws.title} (${ws.slug})`, DATA, '', '## Summary', ws.summary || '(none yet: save with kind "summary")',
         '', '## Open tasks', ...(open.length ? open.map((h) => `- ${h.id} → ${h.to_agent}, ${h.status}, from ${h.from_name}: ${cut(h.task, 160)}`) : ['- none']),
-        '', '## Recent entries',
+        '', '## Recent entries (newest first; a newer entry overrides an older one it conflicts with)',
         ...(rows.length
           ? rows.map((e) =>
             `- #${e.id} ${iso(e.created_at)} ${e.kind === 'correction' ? 'CORRECTION' : e.kind} by ${e.name}${e.author_label ? ` / ${e.author_label}` : ''}: ${more(e.body, ENTRY_PREVIEW, e.id)}`

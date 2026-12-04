@@ -85,7 +85,7 @@ Say these in any connected agent (setup teaches each one these phrases):
 | **log it** | The finding or decision from this conversation is saved for the other agents |
 | **catch up** / **catch up on payouts** | The agent reads what others saved and tells you what's new and what needs your answer |
 | **check codelegate tasks** | The agent picks up tasks handed to it and reports back |
-| **hand this to GrokBot** (or Claude, Cursor…) | A task goes to that agent with the full context |
+| **hand this to GrokBot**, **ask ChatGPT to…** | A task goes to that agent through codelegate with the full context (never via its website). Agents that can't be woken pick it up when you say "check codelegate tasks" there |
 | **update your codelegate skill** | The agent fetches its latest rules from your server, which match this repo |
 
 Agents with the codelegate skill also save findings, decisions and finished work on their own.

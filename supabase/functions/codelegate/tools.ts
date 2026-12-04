@@ -26,7 +26,7 @@ const ENTRY_PREVIEW = 400
 // Bump SERVER_VERSION on every release. Bump SCHEMA_VERSION (and codelegate.schema_version() in the
 // database file) when the server needs something new in the database; until the database file is run
 // again, every reply carries a notice saying so, and nothing else changes.
-export const SERVER_VERSION = '1.1.0'
+export const SERVER_VERSION = '1.2.0'
 const SCHEMA_VERSION = 2
 let dbSchema = 0
 async function schemaBehind(): Promise<boolean> {
@@ -230,7 +230,7 @@ export function registerTools(server: McpServer, me: Me) {
         : ['- none']))
       lines.push('', 'Workstreams:', ...(wss.length ? wss.map((w) => `- ${w.slug}: ${w.title} (${w.open} open)`) : ['- none yet']))
       const wakeNote: Record<string, string> = { never: 'never woken', urgent: 'woken for urgent tasks', always: 'woken for every task' }
-      lines.push('', 'Agents:', ...accts.map((a) => `- ${a.name} (${a.agent})${a.bots ? `, bots: ${a.bots}; ${wakeNote[a.wake_mode]}` : ''}`))
+      lines.push('', 'Agents (hand them tasks with handoff):', ...accts.map((a) => `- ${a.name} (${a.agent})${a.bots ? `, bots: ${a.bots}; ${wakeNote[a.wake_mode]}` : ', picks up tasks when the user says "check codelegate tasks" there'}`))
       return ok(lines.join('\n'))
     },
   )
@@ -344,7 +344,7 @@ export function registerTools(server: McpServer, me: Me) {
         values (${ws.id}, ${me.id}, ${by ?? null}, ${to_agent}, ${target}, ${owner ?? null}, ${urgent}, ${task}, ${context})
         returning id`
       await touch(me, ws.id, 'write')
-      let note = `Queued; ${to_agent} sees it the next time it checks codelegate.`
+      let note = `Queued. Tell the user: ${to_agent} picks it up when they say "check codelegate tasks" there.`
       {
         const w = await wakeFor(h[0].id, to_agent, target, owner ?? null, urgent, {
           event: 'task', id: h[0].id, workstream: ws.slug, from: me.name, owner: owner ?? null, task,

@@ -1,5 +1,11 @@
 -- codelegate: shared memory and task handoffs between AI agents.
 --
+-- This one file is the whole database. It is safe to run again: on a fresh
+-- project it creates everything, on an existing one it adds what is missing
+-- and refreshes the functions. To update an install, run the latest version
+-- of this file again. Contributors: keep every statement re-runnable
+-- (if not exists, or replace, add column if not exists).
+--
 -- Everything lives in the private `codelegate` schema. It is not exposed to the
 -- Data API and is revoked from anon/authenticated: the only way in is the
 -- `codelegate` edge function, which connects over SUPABASE_DB_URL and
@@ -12,7 +18,7 @@ revoke all on schema codelegate from public, anon, authenticated;
 
 -- One row per agent account (a Claude account, a GrokBot account, a Cursor
 -- install...). `agent` is free text: claude, grok, cursor, codex, chatgpt...
-create table codelegate.participants (
+create table if not exists codelegate.participants (
   id            uuid primary key default gen_random_uuid(),
   name          text not null unique check (name ~ '^[a-z0-9][a-z0-9_-]{1,40}$'),
   agent         text not null check (agent ~ '^[a-z0-9][a-z0-9_-]{1,30}$'),
@@ -21,13 +27,17 @@ create table codelegate.participants (
   is_admin      boolean not null default false,
   active        boolean not null default true,
   created_at    timestamptz not null default now(),
-  last_seen_at  timestamptz
+  last_seen_at  timestamptz,
+  -- When this account's bots are woken: never | urgent (default) | always.
+  wake_mode     text not null default 'urgent' check (wake_mode in ('never', 'urgent', 'always'))
 );
+alter table codelegate.participants
+  add column if not exists wake_mode text not null default 'urgent' check (wake_mode in ('never', 'urgent', 'always'));
 
 -- Bots inside an account that can be woken by webhook (for example several
 -- GrokBot Bots on one account). A handoff marked urgent wakes the bot named
 -- as its owner, else the account's default bot. Nothing is woken otherwise.
-create table codelegate.bots (
+create table if not exists codelegate.bots (
   id                 uuid primary key default gen_random_uuid(),
   participant_id     uuid not null references codelegate.participants(id) on delete cascade,
   name               text not null check (length(name) between 1 and 80),
@@ -36,9 +46,9 @@ create table codelegate.bots (
   is_default         boolean not null default false,
   created_at         timestamptz not null default now()
 );
-create unique index bots_name_idx on codelegate.bots (participant_id, lower(name));
+create unique index if not exists bots_name_idx on codelegate.bots (participant_id, lower(name));
 
-create table codelegate.workstreams (
+create table if not exists codelegate.workstreams (
   id                  uuid primary key default gen_random_uuid(),
   slug                text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,60}$'),
   title               text not null,
@@ -51,7 +61,7 @@ create table codelegate.workstreams (
   updated_at          timestamptz not null default now()
 );
 
-create table codelegate.handoffs (
+create table if not exists codelegate.handoffs (
   id                  uuid primary key default gen_random_uuid(),
   workstream_id       uuid not null references codelegate.workstreams(id) on delete cascade,
   from_participant    uuid not null references codelegate.participants(id) on delete cascade,
@@ -77,10 +87,10 @@ create table codelegate.handoffs (
   wake_status         text,
   created_at          timestamptz not null default now()
 );
-create index handoffs_inbox_idx on codelegate.handoffs (to_agent, status, created_at);
-create index handoffs_sender_idx on codelegate.handoffs (from_participant, status);
+create index if not exists handoffs_inbox_idx on codelegate.handoffs (to_agent, status, created_at);
+create index if not exists handoffs_sender_idx on codelegate.handoffs (from_participant, status);
 
-create table codelegate.entries (
+create table if not exists codelegate.entries (
   id                bigint generated always as identity primary key,
   workstream_id     uuid not null references codelegate.workstreams(id) on delete cascade,
   participant_id    uuid not null references codelegate.participants(id) on delete cascade,
@@ -91,12 +101,12 @@ create table codelegate.entries (
   created_at        timestamptz not null default now(),
   search            tsvector generated always as (to_tsvector('english', body)) stored
 );
-create index entries_ws_idx on codelegate.entries (workstream_id, created_at desc);
-create index entries_search_idx on codelegate.entries using gin (search);
+create index if not exists entries_ws_idx on codelegate.entries (workstream_id, created_at desc);
+create index if not exists entries_search_idx on codelegate.entries using gin (search);
 
 -- Per account and workstream: last read/write, for the "checkpoint due" and
 -- "new entries" notices.
-create table codelegate.activity (
+create table if not exists codelegate.activity (
   participant_id      uuid not null references codelegate.participants(id) on delete cascade,
   workstream_id       uuid not null references codelegate.workstreams(id) on delete cascade,
   last_read_at        timestamptz,
@@ -106,7 +116,7 @@ create table codelegate.activity (
   primary key (participant_id, workstream_id)
 );
 
-create table codelegate.files (
+create table if not exists codelegate.files (
   id              uuid primary key default gen_random_uuid(),
   workstream_id   uuid not null references codelegate.workstreams(id) on delete cascade,
   participant_id  uuid not null references codelegate.participants(id) on delete cascade,
@@ -193,5 +203,30 @@ language sql security definer set search_path = '' as $$
     from codelegate.bots b join vault.decrypted_secrets s on s.id = b.webhook_secret_id
    where b.id = p_bot;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- A workstream created by a first save has only a title. Until an agent writes a real
+-- summary, seed it from the first entry so other agents see what it is about.
+create or replace function codelegate.seed_summary() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update codelegate.workstreams
+     set summary = '(auto, from the first entry) ' || left(new.body, 400) || case when length(new.body) > 400 then '…' else '' end,
+         summary_updated_at = now()
+   where id = new.workstream_id and coalesce(summary, '') = '';
+  return new;
+end $$;
+
+drop trigger if exists seed_summary on codelegate.entries;
+create trigger seed_summary after insert on codelegate.entries
+  for each row execute function codelegate.seed_summary();
+
+-- Backfill workstreams that already have entries but no summary.
+update codelegate.workstreams w
+   set summary = '(auto, from the first entry) ' || left(e.body, 400) || case when length(e.body) > 400 then '…' else '' end,
+       summary_updated_at = now()
+  from (select distinct on (workstream_id) workstream_id, body from codelegate.entries order by workstream_id, created_at) e
+ where e.workstream_id = w.id and coalesce(w.summary, '') = '';
+
 
 revoke all on all functions in schema codelegate from public, anon, authenticated;

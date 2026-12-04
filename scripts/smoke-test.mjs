@@ -68,6 +68,10 @@ check('admin set_wake', r.ok, r.text)
 // --- context -----------------------------------------------------------------
 r = await call(A, 'status')
 check('status', r.ok && r.text.includes(`t-${RUN}-b`) && r.text.includes('Project bot'), r.text)
+for (const skill of ['claude', 'grok', 'any']) {
+  r = await call(A, 'status', { skill })
+  check(`status serves the ${skill} skill`, r.ok && /\nBEGIN\n[\s\S]+codelegate[\s\S]+\nEND/.test(r.text), r.text.slice(0, 200))
+}
 r = await call(A, 'save', { workstream: WS, kind: 'decision', text: 'Use Postgres full text search for recall', title: 'Smoke', by: 'test chat' })
 check('save creates workstream', r.ok, r.text)
 r = await call(A, 'save', { workstream: WS, kind: 'summary', text: 'Testing codelegate end to end.' })

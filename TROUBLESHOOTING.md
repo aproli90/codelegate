@@ -16,12 +16,13 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `schema "codelegate" already exists` / `relation already exists` | The migration ran before | Check with `select count(*) from codelegate.participants;`. If it works, skip this step |
+| NOTICE lines such as `relation ... already exists, skipping` | The file ran before | Expected: the file is safe to rerun and only adds what is missing |
 | `extension "pgcrypto" ... permission denied` | Very old project template | Dashboard → Database → Extensions → enable pgcrypto, rerun |
 | `function vault.create_secret does not exist` | Vault not enabled | Dashboard → Database → Extensions → enable `supabase_vault` |
 | `permission denied for table buckets` / bucket missing | Storage not ready on a new project | Wait a minute and rerun only the `insert into storage.buckets …` statement |
 | Deleting test files with SQL fails: "Direct deletion from storage tables is not allowed" | Supabase blocks SQL deletes on storage | Use `admin` → `delete_workstream` (it uses the Storage API), or delete in Dashboard → Storage |
-| `supabase db push` asks for a password | The CLI needs the database password | Dashboard → Project Settings → Database → reset or copy the password |
+| `psql` asks for a password, or the connection string has `[YOUR-PASSWORD]` | The connection string needs the database password | Dashboard → Project Settings → Database → reset or copy the password |
+| `column "wake_mode" does not exist` from the server | The database file was not run, or an old copy was | Run the current database file again (Step 2) |
 
 ## Server (Step 3)
 
@@ -50,7 +51,8 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 |---|---|---|
 | Claude: "Couldn't connect" / connector shows an error | URL wrong, or OAuth fields filled in | Re-add with the exact URL and empty OAuth fields; test the URL in a browser (expect the 401 JSON) |
 | Claude: custom connector option missing | Plan or organization setting | Check the Claude plan; on Team/Enterprise ask an owner to allow custom connectors |
-| Claude: tools appear but the skill is not used | Skill missing, switched off or out of date | Customize → Skills: check `codelegate` is on; say "update your codelegate skill". Test with "catch up" in a new chat |
+| Claude: tools appear but the skill is not used | Skill missing, switched off or out of date | Customize → Skills: check `codelegate` is on; say "install your codelegate skill". Test with "catch up" in a new chat |
+| Claude: "install your codelegate skill" shows no card | Skills are off for the account | Settings → Capabilities → turn on Skills; or add `skills/claude/SKILL.md` under Customize → Skills |
 | Claude Code: `/mcp` shows failed | Wrong transport | Use `--transport http`; remove and re-add |
 | Grok: "custom connectors are not available" | Plan without custom connectors, or a Business/Enterprise workspace where an admin must provision it | Check the Grok plan; ask the workspace admin |
 | Grok: the server's URL "is not reachable" | Grok only reaches public URLs | The Supabase function URL is public; check for typos. Local servers need a tunnel |
@@ -72,14 +74,14 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 | Wake result `HTTP 401` | Wrong or regenerated routine key | Copy the key again from the routine panel; `set_wake` again (it replaces the old one) |
 | Wake result `HTTP 404` | Routine deleted or URL changed | Recreate the routine; `set_wake` with the new URL |
 | GrokBot says it cannot pass the routine key | The Bot never sees its own routine key, by design | The person copies the key and runs `set_wake` in SQL or through an admin-connected assistant |
-| The routine fires but the Bot does nothing | The routine's instruction is old, or the Bot has no skill (or an old one) | Have the Bot set its routine instruction to `skills/grok-bot/ROUTINE.md`, and say "update your codelegate skill" there |
+| The routine fires but the Bot does nothing | The routine's instruction is old, or the Bot has no skill (or an old one) | Have the Bot set its routine instruction to the text of `skills/grok-bot/ROUTINE.md`, and say "update your codelegate skill" there |
 | Routine woke but the task was already claimed | Another account or Bot claimed it first | Expected; claims are exclusive. Unfinished claims return to the queue after 24 hours |
 
 ## Using it
 
-- **An agent uses codelegate only when you say "codelegate"; "log it" goes to its own memory.** The standing trigger is missing (SETUP Step 5): the connector's own instructions only reach an app after it has decided to use the connector. Claude: add or update the skill. GrokBot: send the shared fact from Step 5 to the main Bot. ChatGPT: paste the paragraph from SETUP into Custom instructions; "remember this" does not last if ChatGPT's memory is off.
+- **An agent uses codelegate only when you say "codelegate"; "log it" goes to its own memory.** The standing trigger is missing (SETUP Step 5): the connector's own instructions only reach an app after it has decided to use the connector. Claude: "install your codelegate skill". GrokBot: send the main Bot the text of `skills/grok-bot/SHARED-FACT.md`. ChatGPT: paste `skills/chatgpt/CUSTOM-INSTRUCTIONS.md` into Custom instructions; "remember this" does not last if ChatGPT's memory is off.
 - **ChatGPT has no Developer mode setting.** Newer accounts add custom MCP servers directly (Settings → Plugins, Apps or Connectors). Look for an option to add a custom server; developer mode is only needed where that option is hidden.
-- **A GrokBot doesn't save findings unless told.** Expected for a Bot without the codelegate skill. Say "log it" (works in every Bot once the shared fact from Step 5 is saved), or give that Bot the skill (one message).
+- **A GrokBot doesn't save findings unless told.** Expected for a Bot without the codelegate skill. Say "log it" (works in every Bot once the shared fact is saved), or send that Bot "install your codelegate skill".
 
 | Symptom | Cause | Fix |
 |---|---|---|

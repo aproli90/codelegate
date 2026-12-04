@@ -1,164 +1,169 @@
 # codelegate setup playbook (for AI assistants)
 
-You are an AI assistant (Claude, Cursor, Codex, ChatGPT or similar) helping a person set up codelegate. Follow this playbook step by step. The person is not expected to know Supabase or MCP.
+You are an AI assistant (Claude, Cursor, Codex, ChatGPT or similar) setting up codelegate for a person. They don't need to know Supabase or MCP. Read this whole file once before you start; it is written so you can finish without stopping to ask anything beyond Step 0.
 
-## How to run this setup
+## Ground rules
 
-- **Set expectations first.** Tell the person: setup takes about 30 minutes, often less; they will need a free Supabase account and the apps of the agents they want to connect; a few steps happen in their browser and only they can do them (signing in, pasting a secret, clicking an approval).
-- **One step at a time.** Do or explain one step, then run its check before moving on. Never skip a check.
-- **Stop at the first failure.** Look up the symptom in [TROUBLESHOOTING.md](TROUBLESHOOTING.md), try the fix, and if it still fails, tell the person exactly what you saw and what you need from them. Never guess past a failed check.
-- **Secrets.** Connector URLs contain keys and work like passwords. Show each one only to the person who needs it, never commit it to a repo, never put it in a file you share. If the person pastes a webhook key into the chat, use it once and remind them it is now in this chat's history.
-- **Ask, don't assume,** whenever an answer changes what you do: which agents, which accounts, which bots, which Supabase organization.
-- Track progress with a checklist the person can see (your task list, or a short list in your replies).
+- **This repo is the source of truth.** Everything you deploy, paste or send comes from its files: the database file, the server files, the skills and the short texts in `skills/`. Read them from the repo; never retype them from memory or rewrite them. Where this playbook says "the text of `<file>`", send that file's exact contents.
+- **Ask once.** Ask the Step 0 questions in one message, then work through the steps without asking again. Use the defaults below for anything the person didn't specify, and say which defaults you used in your plan.
+- **You do what you can; the person does only what needs them:** signing in, clicking in their apps, pasting a secret. Mark those steps clearly and give them exact text, with every value (URL, Bot name) already filled in, so they copy without editing.
+- **Check every step** with the check given. At a failure, look up the symptom in [TROUBLESHOOTING.md](TROUBLESHOOTING.md), apply the fix, and check again. Ask the person only if the fix needs them.
+- **Secrets.** A connector URL contains a key and works like a password. Show each one only to the person, never put it in a file, a repo or a shared page. If the person pastes a webhook key into the chat, use it once and tell them it is now in this chat's history.
+- Keep a checklist the person can see (your task list, or a short list in your replies).
 
-## Step 0: Ask the setup questions
+### Defaults
 
-Ask these together, in one message (use a form or multiple-choice card if your interface has one):
+| Item | Default |
+|---|---|
+| Supabase project | A new free project named `codelegate`, used only for this, in the region nearest the person |
+| Account names | `claude-main`, `grok-main`, `chatgpt-main`, `claude-code-main`, `cursor-main`, `codex-main`, and `setup` for the admin key. With two accounts of one kind, add `-2` |
+| Wake-ups | GrokBot: only tasks marked urgent wake the main Bot (wake mode `urgent`), if the person wants wake-ups. Everyone else: tasks wait until the person checks |
 
-1. **Which agents do you want to connect?** For example: Claude (claude.ai or desktop), Claude Code, GrokBot, Cursor, ChatGPT, Codex, other. At least two.
-2. **For each, how many accounts?** (Two Claude accounts means two separate connections.)
-3. **GrokBot only: which one Bot should take tasks from the other agents?** Usually your main Bot. It gets the skill and, if wanted, the wake-up routine. Tell the person plainly: the connector is account-wide, so every Bot, including ones created earlier, can use codelegate. Every Bot also understands "log it", "catch up" and "check codelegate tasks" (one shared fact, Step 5). Only Bots with the skill save findings and decisions without being asked.
-4. **How eagerly should tasks wake an agent?** Explain the trade-off in one line each and ask per wakeable account: `never` (tasks wait until the person next talks to that agent; zero background runs), `urgent` (default: only tasks marked urgent wake the owning bot), `always` (every task wakes the owning bot; one run per task).
-5. **How can I reach Supabase?** a) I have a Supabase connector/MCP tool, b) I can run commands in a terminal, c) neither (the person will click through the dashboard with your guidance).
-6. **Do you already have a free Supabase project for this, or should we make one?** Recommend a new free project used only for codelegate, so agent data never sits next to app data.
+## Step 0: Ask, in one message
 
-Write their answers down as your plan and show it back in two or three lines.
+1. **Which agents should share work?** Claude (claude.ai, desktop or mobile), GrokBot, ChatGPT, Claude Code, Cursor, Codex, other. One account each unless you have more.
+2. **GrokBot only:** the exact name of your main Bot (the one that takes tasks from the other agents), and whether it should start on urgent tasks by itself. That needs you to copy one key from GrokBot once.
+3. **Supabase:** do you already have a Supabase account? I'll create a new free project for codelegate unless you'd rather use an existing one.
+
+Then show the plan in two or three lines (agents, account names, project) and start Step 1 in the same reply.
+
+How you reach Supabase decides who does Steps 1 to 4. Work it out yourself; don't ask:
+- **(a) You have a Supabase tool or connector:** you do Steps 1 to 4.
+- **(b) You can run a terminal with internet access:** you do them with the Supabase CLI and `psql`; the person runs `supabase login` and gives you the database connection string if needed.
+- **(c) Neither:** the person clicks through the Supabase dashboard. Give one step at a time with exact clicks, and ask them to paste back only what you need (the project URL, the keys from Step 4).
 
 ## Step 1: Supabase project
 
-- Free plan limits: two active free projects per person (across all organizations where they are Owner or Admin). A project inside a paid organization is billed. If they need a free project and their only organization is paid, they create a new organization on the Free plan first.
-- Have them create the project (or create it yourself if you have a Supabase tool and they confirm the organization). Region: the one nearest to them.
-- **Check:** the project shows as healthy (status `ACTIVE_HEALTHY` in a tool, or the dashboard's home page without a "setting up" banner).
+- The free plan allows two active free projects per person. A project inside a paid organization is billed, so if their only organization is paid, create a new organization on the Free plan first.
+- Create the project (a, b), or have the person create it (c): supabase.com → New project → name `codelegate`, a strong database password (they keep it), nearest region.
+- **Check:** the project is healthy: status `ACTIVE_HEALTHY` in a tool, or no "setting up" banner on its dashboard. Note its ref (the `<ref>` in `https://<ref>.supabase.co`).
 
 ## Step 2: Database
 
-Apply the three files in [`supabase/migrations/`](supabase/migrations/), in order: `…000000_codelegate.sql` (the schema), `…010000_wake_mode.sql`, `…020000_auto_summary.sql`. The server needs all three.
+Run the one file [`supabase/migrations/20261202000000_codelegate.sql`](supabase/migrations/20261202000000_codelegate.sql). It is safe to run again.
 
-- (a) Supabase tool: apply each as a migration, named `codelegate`, `wake_mode`, `auto_summary`.
-- (b) Terminal: `supabase login`, `supabase link --project-ref <ref>`, `supabase db push` (applies all three).
-- (c) Dashboard: SQL Editor → New query → paste one whole file → Run; repeat for the next file.
+- (a) Supabase tool: apply it as a migration named `codelegate` (or execute it as SQL).
+- (b) Terminal: `psql "<connection string>" -f supabase/migrations/20261202000000_codelegate.sql` (Dashboard → Connect gives the connection string).
+- (c) Dashboard: SQL Editor → New query → paste the whole file → Run.
 
-**Check:** `select count(*), min(wake_mode) from codelegate.participants;` returns `0` and an empty value without an error (an error about `wake_mode` means the second file is missing), and Storage shows a private bucket `codelegate-files`.
+**Check:** `select count(*), min(wake_mode) from codelegate.participants;` returns `0` and an empty value without an error, and Storage shows a private bucket `codelegate-files`.
 
 ## Step 3: Server
 
-Deploy the edge function from [`supabase/functions/codelegate/`](supabase/functions/codelegate/) (six files: `index.ts`, `tools.ts`, `skills.ts`, `db.ts`, `storage.ts`, `deno.json`) with **JWT verification off** (the function checks its own keys).
+Deploy the edge function `codelegate` from [`supabase/functions/codelegate/`](supabase/functions/codelegate/): six files, `index.ts`, `tools.ts`, `skills.ts`, `db.ts`, `storage.ts`, `deno.json`, with **JWT verification off** (the function checks its own keys).
 
 - (a) Supabase tool: deploy function `codelegate` with all six files, entrypoint `index.ts`, import map `deno.json`, verify_jwt false.
 - (b) Terminal: `supabase functions deploy codelegate --no-verify-jwt` from the repo root.
 - (c) Dashboard: Edge Functions → Deploy a new function → Via editor → name `codelegate` → add the six files with the same names and contents → turn off "Verify JWT" → Deploy.
 
-**Check:** `https://<ref>.supabase.co/functions/v1/codelegate` answers HTTP `401` with `Missing or invalid codelegate key`. A 404 means the function name or deploy is wrong; a 401 *without* that message means JWT verification is still on.
+**Check:** `https://<ref>.supabase.co/functions/v1/codelegate` answers HTTP `401` with `Missing or invalid codelegate key`. A 404 means the name or deploy is wrong; a 401 without that message means JWT verification is still on.
 
-## Step 4: Keys for each agent account
+## Step 4: One key per agent account
 
-Create one account per agent account from Step 0, plus one admin key for maintenance. Run in SQL (tool, terminal `psql`, or the SQL Editor):
+Run one SQL statement with a line for the admin key and one per account from Step 0, for example:
 
 ```sql
-select codelegate.add_agent('setup', 'admin', 'setup and maintenance', true);   -- admin key
-select codelegate.add_agent('claude-main', 'claude', 'personal claude.ai');     -- one per agent account
-select codelegate.add_agent('grok-main', 'grok', 'personal GrokBot');
+select 'setup' as account, codelegate.add_agent('setup', 'admin', 'setup and maintenance', true) as key
+union all select 'claude-main', codelegate.add_agent('claude-main', 'claude', 'Claude')
+union all select 'grok-main',   codelegate.add_agent('grok-main', 'grok', 'GrokBot')
+union all select 'chatgpt-main', codelegate.add_agent('chatgpt-main', 'chatgpt', 'ChatGPT');
 ```
 
-Naming: account names are lowercase letters, digits, `-` or `_`. The second value is the agent type (`claude`, `grok`, `cursor`, `codex`, `chatgpt`...); handoffs are addressed to an agent type.
+The second value is the agent type (`claude`, `grok`, `chatgpt`, `cursor`, `codex`...); handoffs are addressed to it. Claude Code uses type `claude` with its own account name. In (c), the person runs this in the SQL Editor and pastes the result back to you.
 
-Each call returns a key `cd_…`. The connector URL for that account is:
+Each key gives a connector URL: `https://<ref>.supabase.co/functions/v1/codelegate/<key>`. The admin (`setup`) URL is for maintenance through an assistant the person trusts; it doesn't need to stay connected anywhere.
 
-```
-https://<ref>.supabase.co/functions/v1/codelegate/<key>
-```
-
-Give each URL only to the person, for its own agent. The admin URL is for maintenance from an assistant they trust (it can add agents, rotate keys and set wake-ups); it does not need to stay connected.
-
-**Check (if you can run Node and reach the internet):** `CODELEGATE_URL=https://<ref>.supabase.co/functions/v1/codelegate ADMIN_KEY=<admin key> node scripts/smoke-test.mjs` prints `ALL PASSED`. It creates two throwaway accounts, exercises every tool and removes what it made.
+**Check (if you can run Node with internet access):** `CODELEGATE_URL=https://<ref>.supabase.co/functions/v1/codelegate ADMIN_KEY=<admin key> node scripts/smoke-test.mjs` prints `ALL PASSED`. It creates throwaway accounts, exercises every tool and removes what it made.
 
 ## Step 5: Connect each agent
 
-Do these one agent at a time, with the person. After each, run its check.
+Every agent needs two things, or it uses codelegate only when the person types "codelegate":
+1. **The connector**, with that account's URL.
+2. **A standing trigger**: something the app applies to every chat (a skill, custom instructions, a rules file, a shared fact). The connector's own instructions are not enough, because an app reads them only after it has decided to use the connector.
 
-Every agent needs two things, or it will only use codelegate when the person types "codelegate":
-1. **The connector** (the URL from Step 4).
-2. **A standing trigger in a place the app applies to every chat**: a skill, custom instructions, rules or a shared profile fact. A connector's own instructions are not enough: apps read them only after they have decided to use the connector, and "log it" or "catch up" alone does not make them decide that.
+Send the person **one card per agent, all in one message**, built from the cards below with their URL and Bot name filled in. Each card ends with a check they can run themselves. Ask them to tell you when each check passes, or what they saw if it didn't.
 
-| Agent | Connector | Standing trigger |
-|---|---|---|
-| Claude | Custom connector | The codelegate skill |
-| GrokBot | Custom MCP server (account-wide) | Skill on the main Bot, plus a shared profile fact for every other Bot |
-| ChatGPT | Custom MCP server | A short paragraph in custom instructions |
-| Cursor, Codex, others | MCP server settings | Rules file or `AGENTS.md` |
-
-The trigger check is the same everywhere: in a **new** chat, without naming codelegate, say "catch up". The agent should call codelegate and report what other agents did. If it answers from its own memory, the standing trigger is missing.
+The check is the same in every agent: in a **new** chat, without naming codelegate, say **"catch up"**. The agent should call codelegate and report what other agents did (at first: nothing yet). If it answers from its own memory instead, the standing trigger is missing.
 
 ### Claude (claude.ai, desktop, mobile)
-1. Customize → Connectors → **+** → Add custom connector. Name `codelegate`, URL = its connector URL, OAuth fields empty → Add. (Availability of custom connectors depends on the Claude plan; on Team/Enterprise an owner may need to allow them.)
-2. Skill: add [`skills/claude/SKILL.md`](skills/claude/SKILL.md) under Customize → Skills, or ask Claude in a chat to "save this as a skill" and paste the file.
-3. **Check:** in a new chat, "Call codelegate status." It answers "You are claude-main (claude)". Then the trigger check: in another new chat, "catch up".
 
-### Claude Code
-1. `claude mcp add --transport http codelegate <connector URL>` (add `--scope user` to use it in every project).
-2. Skill: copy `skills/claude/SKILL.md` to `~/.claude/skills/codelegate/SKILL.md`.
-3. **Check:** `/mcp` lists codelegate as connected; ask "call codelegate status". Then the trigger check in a new session: "catch up".
+> **Claude**, on claude.ai or the desktop app:
+> 1. Customize → Connectors → **+** → Add custom connector. Name `codelegate`, URL `<claude-main URL>`. Leave the advanced (OAuth) fields empty → Add.
+> 2. In a new chat, send: **Install your codelegate skill.** Claude fetches the skill from your codelegate server and shows a card; save it.
+> 3. Check: in another new chat, say **catch up**.
+
+If Claude shows no card in step 2, skills may be off: Settings → Capabilities → turn on Skills, and try again. Or add [`skills/claude/SKILL.md`](skills/claude/SKILL.md) under Customize → Skills. Custom connectors depend on the Claude plan; on Team or Enterprise an owner may need to allow them.
 
 ### GrokBot
-1. Connector: send any Bot "Add a custom MCP server (a custom server, not a catalog connector) named codelegate with this URL, no authentication: <connector URL>", or use Connect apps in the sidebar. Connectors are account-wide: every Bot on the account can then use it, including Bots created later. Nothing to repeat per Bot.
-2. Skill, on the one Bot chosen in Step 0 only: send it "Save this as a skill named codelegate and follow it in every chat:" followed by [`skills/grok-bot/SKILL.md`](skills/grok-bot/SKILL.md). That Bot then saves findings, decisions and artifacts on its own.
-   Optional, to skip approval prompts: in GrokBot settings → Permissions → App permissions → Open apps → codelegate, let its tools run without asking (they only read and write the person's own codelegate records). Permission rules decide whether an action needs approval; they don't make a Bot do anything, so they can't replace the skill.
-   Other Bots need no setup to *use* codelegate, but they save only when asked: a Bot loads a connector's tools only when it decides to use that connector, and GrokBot has no setting that applies rules to every Bot. (Tested 2 Dec 2026: a fact in the person's shared profile memory reached every Bot, yet Bots without the skill still didn't save on their own.) Give the person the three short commands in every Bot, including ones created earlier, by sending the main Bot this once:
-   ```text
-   Remember this as a fact about me, shared with all my Bots: I use the codelegate connector as shared memory with my other AI agents. When I say "log it", save what we just found or decided to codelegate (not only your own memory). When I say "catch up" or "catch up on <topic>", check codelegate and tell me what my other agents did and what needs my answer. When I say "check codelegate tasks", pick up tasks waiting for this Bot there.
-   ```
-   ("Save" alone is ambiguous: a Bot with its own memory saves there.) To make another Bot save on its own too, send it the skill message above: one message, only for Bots that matter.
-3. Urgent wake-ups (optional): on that same Bot, send "Create this routine, exactly as written:" followed by [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), and "Show me the routine's webhook URL; do not print its key."
-4. Register each routine. The person copies the routine's **key** from the Bot's routine panel (the Bot cannot read it), then either runs in SQL:
-   ```sql
-   select codelegate.set_wake('grok-main', '<Bot name>', '<webhook URL>', '<webhook key>', true);  -- true = default Bot for this account
-   ```
-   or gives it to an assistant connected with the admin URL (`admin` tool, action `set_wake`). Use the Bot's real name: handoffs whose `owner` matches it wake that Bot.
-5. Wake mode: if the person chose something other than `urgent` in Step 0, set it: `update codelegate.participants set wake_mode = '<never|always>' where name = 'grok-main';` (or `admin` → `set_mode`).
-6. **Check:** the Bot's `status` call answers "You are grok-main (grok)", and its account line lists the Bots and when they are woken. Then the trigger check in the main Bot and in one other Bot: "catch up".
 
-### Cursor
-1. Settings → MCP → Add new MCP server, type HTTP/Streamable HTTP, URL = its connector URL (or add `{"mcpServers":{"codelegate":{"url":"<connector URL>"}}}` to `.cursor/mcp.json`).
-2. Standing trigger: save the part of [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) below its `---` line as `.cursor/rules/codelegate.mdc`, starting the file with front matter `---` / `alwaysApply: true` / `---` so the rule applies to every chat. Replace `<me>` with "Cursor".
-3. **Check:** the MCP settings show codelegate green with 7 tools; ask the agent to call `status`. Then the trigger check in a new chat.
+Connectors are account-wide: added once, every Bot on the account can use it, including Bots created earlier or later. The skill goes on the main Bot only; the shared fact teaches every Bot the three commands.
+
+> **GrokBot**, in your **<main Bot name>** Bot:
+> 1. Send: **Add a custom MCP server (a custom server, not a catalog connector) named codelegate, no authentication, with this URL: `<grok-main URL>`**. Approve it if asked.
+> 2. Send: **Install your codelegate skill. Then:** followed by the text of [`skills/grok-bot/SHARED-FACT.md`](skills/grok-bot/SHARED-FACT.md).
+> 3. Check: say **catch up** here, and in one other Bot.
+> 4. Optional, to skip approval prompts: Settings → Permissions → App permissions → codelegate → let its tools run without asking. (They only read and write your own codelegate records.)
+
+Only Bots with the skill save findings and decisions without being asked. Every Bot understands "log it", "catch up" and "check codelegate tasks" through the shared fact. To make another Bot save on its own too, send it "Install your codelegate skill".
+
+**Urgent wake-ups**, if the person wanted them in Step 0. Add this to the GrokBot card:
+
+> 5. In the same Bot, send: **Create this routine, exactly as written:** followed by the text of [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), **and show me its webhook URL, not its key.**
+> 6. Open that routine's panel in GrokBot, copy its **webhook key**, and paste the URL and key here. (The Bot cannot read its own key.)
+
+Then register it: `select codelegate.set_wake('grok-main', '<main Bot name>', '<webhook URL>', '<webhook key>', true);` (`true` makes it the default Bot), or the `admin` tool with action `set_wake`. Use the Bot's exact name: tasks whose `owner` matches it wake it. For wake mode `always` or `never` instead of `urgent`: `update codelegate.participants set wake_mode = '<mode>' where name = 'grok-main';`. **Check:** the Bot's `status` reply lists the Bot under Agents with "woken for urgent tasks".
 
 ### ChatGPT
-Needs a paid plan, set up on chatgpt.com (the mobile app has no settings for it). Menu names change often; look for where ChatGPT adds apps, plugins or connectors.
-1. Connector: Settings → **Plugins** (called Apps or Connectors on some accounts) → add a custom MCP server. Name `codelegate`, URL = its connector URL, authentication **none** (the key is in the URL). If there is no option to add a custom server, turn on **Developer mode** under the same page's advanced settings first.
-2. Standing trigger: Settings → Personalization → **Custom instructions**, paste:
-   ```text
-   I use the codelegate connector as shared memory with my other AI agents. When I say "log it", save what we just found or decided to codelegate (not only your own memory). When I say "catch up" or "catch up on <topic>", check codelegate and tell me what my other agents did and what needs my answer. When I say "check codelegate tasks", pick up tasks waiting for you there.
-   ```
-   Use custom instructions, not "remember this": with ChatGPT's memory turned off, a remembered rule lasts only for that chat (tested 4 Dec 2026). The full [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) is too long for this box; the connector's own instructions cover the rest once it is in use.
-3. If ChatGPT shows codelegate as something to switch on per chat (for example **+** → Developer mode → codelegate), switch it on in chats that should use it. ChatGPT may ask to confirm actions that write; that is its own safeguard.
-4. **Check:** "call codelegate status" answers "You are chatgpt-main (chatgpt)". Then the trigger check in a new chat: "catch up".
 
-ChatGPT has no inbound webhook, so tasks for it wait until the person says "check codelegate tasks" there.
+> **ChatGPT**, on chatgpt.com (the mobile app has no settings for this):
+> 1. Settings → **Plugins** (on some accounts **Apps** or **Connectors**) → add a custom MCP server. Name `codelegate`, URL `<chatgpt-main URL>`, authentication **none**. If there is no option to add a custom server, turn on **Developer mode** under that page's advanced settings first.
+> 2. Settings → Personalization → **Custom instructions**: add this (keep anything already there):
+>    *the text of [`skills/chatgpt/CUSTOM-INSTRUCTIONS.md`](skills/chatgpt/CUSTOM-INSTRUCTIONS.md)*
+> 3. Check: in a new chat, say **catch up**. If ChatGPT asks to switch codelegate on for the chat, or to confirm a call, allow it.
+
+Custom instructions are the standing trigger because "remember this" does not last when ChatGPT's memory is off (tested 4 Dec 2026). ChatGPT can't be woken from outside, so tasks for it wait until the person says "check codelegate tasks" there.
+
+### Claude Code
+
+`claude mcp add --transport http --scope user codelegate <claude-code-main URL>`, then copy [`skills/claude/SKILL.md`](skills/claude/SKILL.md) to `~/.claude/skills/codelegate/SKILL.md`. **Check:** `/mcp` lists codelegate as connected; then "catch up" in a new session.
+
+### Cursor
+
+Settings → MCP → Add new MCP server, type HTTP, URL `<cursor-main URL>` (or `{"mcpServers":{"codelegate":{"url":"<URL>"}}}` in `.cursor/mcp.json`). Standing trigger: create `.cursor/rules/codelegate.mdc` with the front matter `---`, `alwaysApply: true`, `---`, followed by the part of [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) below its `---` line, with `<me>` replaced by "Cursor". **Check:** codelegate shows green with 7 tools; then "catch up" in a new chat.
 
 ### Codex and other MCP clients
-- Add the connector URL as a remote (HTTP) MCP server. A client that only supports local (stdio) servers can use the bridge `npx -y mcp-remote <connector URL>` as the server command.
-- Standing trigger: the part of [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) below its `---` line, in the agent's standing instructions (Codex: `~/.codex/AGENTS.md` for every project). Where the box is small, use the ChatGPT paragraph above.
-- **Check:** `status` answers with the right account; then the trigger check.
+
+Add the URL as a remote (HTTP) MCP server; a client that supports only local servers can run `npx -y mcp-remote <URL>`. Standing trigger: the part of [`skills/any-agent/INSTRUCTIONS.md`](skills/any-agent/INSTRUCTIONS.md) below its `---` line in the agent's standing instructions (Codex: `~/.codex/AGENTS.md`). Where that box is small, use the text of [`skills/chatgpt/CUSTOM-INSTRUCTIONS.md`](skills/chatgpt/CUSTOM-INSTRUCTIONS.md). **Check:** "catch up" in a new chat.
 
 ## Step 6: Round trip
 
-1. In agent A: "Save a decision on codelegate workstream `setup-test`: we use codelegate for handoffs." **Check:** "Saved decision in setup-test."
-2. In agent A: "Hand <agent B> a task on `setup-test`: reply with today's date and where you checked it." **Check:** a task id, "Queued".
-3. In agent B: "Check codelegate tasks." It claims and completes the task. **Check:** the result names what it checked.
-4. Back in agent A: any codelegate call shows "updates on 1 task(s) you sent"; "show the result" lists it with its outcome.
-5. If a Bot has a wake-up routine: repeat step 2 with "urgent, owner <Bot name>". **Check:** the Bot posts "New task from …" within a minute.
-6. Clean up: with the admin URL, `admin` action `delete_workstream`, workstream `setup-test`.
+Give the person these three messages, in order, with the agent names filled in. Agent A and B are two of their agents, for example Claude and GrokBot.
 
-## Keeping skills current
+1. In agent A: **Log this on codelegate workstream setup-test: we use codelegate for handoffs. Then hand <agent B> a task there: reply with today's date and where you checked it.** Check: A confirms a save and a task id.
+2. In agent B: **check codelegate tasks**. Check: B completes the task and says what it checked.
+3. In agent A: **catch up on setup-test**. Check: A reports B's result.
 
-The skill files in `skills/` are the source of truth. When they change, run `node scripts/sync-skills.mjs` and redeploy the function (Step 3); CI fails if you forget the sync. Then tell each agent that has the skill "update your codelegate skill": it fetches the latest text from the server (`status` with `skill`) and replaces its copy. Claude shows a card to accept; GrokBot replaces it directly. Cursor and Codex: "update your codelegate instructions" (they rewrite their rules file). The short paragraphs (GrokBot's shared fact, ChatGPT's custom instructions) only name the commands and rarely change.
+If wake-ups are set up, also have A send an urgent task to the main Bot. That Bot should post "New task from …" within a minute. Then delete the test with the admin key: `admin` action `delete_workstream`, workstream `setup-test`.
 
 ## Step 7: Finish
 
-Tell the person:
-- which agents and Bots are connected, which Bots wake for urgent tasks;
-- where their connector URLs are needed again (reconnecting an app) and that `admin` → `rotate_key` replaces a leaked one;
-- free projects pause after a week without activity; any agent call counts as activity, and a paused project can be restored from the dashboard;
-- the everyday phrases: "log it", "catch up" (or "catch up on <topic>"), "check codelegate tasks", "hand this to Grok" (add "urgent" to wake it now).
+Tell the person, briefly:
+- which agents and Bots are connected, and which Bot wakes for urgent tasks;
+- the everyday phrases: **log it**, **catch up** (or **catch up on <topic>**), **check codelegate tasks**, **hand this to <agent>** (add "urgent" to wake it now);
+- their connector URLs work like passwords; a leaked one is replaced with `admin` → `rotate_key`;
+- free Supabase projects pause after about a week without activity; any agent call counts, and a paused project can be restored from the dashboard;
+- how to update (below).
 
 Report anything you could not finish, and why.
+
+## Updating codelegate
+
+The repo is the source of truth; an update brings an install back in line with it. An assistant with the admin URL and Supabase access can do all of this:
+
+1. Get the latest repo.
+2. Run the database file again (Step 2). It is safe to rerun and adds whatever is new.
+3. Redeploy the function (Step 3). `skills.ts` is generated from `skills/` by `node scripts/sync-skills.mjs`; CI fails if it is out of date.
+4. In each agent with a skill (Claude, Claude Code, the main GrokBot Bot): **update your codelegate skill**. The agent fetches the new text from the server, which now matches the repo. Cursor and Codex: copy the rule again from `skills/any-agent/INSTRUCTIONS.md`, or say "update your codelegate instructions".
+5. The short texts (the GrokBot shared fact, ChatGPT's custom instructions) only name the commands. Resend them only if their files in `skills/` changed.
+
+From a fork, the **Deploy to Supabase** GitHub workflow does steps 2 and 3.

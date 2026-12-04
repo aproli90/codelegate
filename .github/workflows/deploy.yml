@@ -1,8 +1,10 @@
 name: Deploy to Supabase
 
-# Optional, for people who prefer deploying from their fork. Set the secrets
-# SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD and the variable
-# SUPABASE_PROJECT_REF in the fork's settings, then run this workflow.
+# Optional, for people who prefer deploying from their fork. Brings a project in
+# line with the repo: runs the database file (safe to rerun) and deploys the
+# server. Set the secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_URL (Dashboard →
+# Connect → connection string) and the variable SUPABASE_PROJECT_REF in the
+# fork's settings, then run this workflow.
 on:
   workflow_dispatch:
 
@@ -11,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +26,8 @@ jobs:
       - name: Type-check
         working-directory: supabase/functions/codelegate
         run: deno check index.ts
-      - run: supabase link --project-ref "$PROJECT_REF"
-      - run: supabase db push --include-all
+      - name: Skills copied into the server are up to date
+        run: node scripts/sync-skills.mjs --check
+      - name: Database (safe to rerun)
+        run: psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202000000_codelegate.sql
       - run: supabase functions deploy codelegate --project-ref "$PROJECT_REF" --no-verify-jwt --use-api

@@ -54,9 +54,9 @@ Setup takes about **30 minutes**, often less. You don't need to know Supabase or
 
 1. Open Claude, Cursor, Codex, ChatGPT or another AI assistant you use.
 2. Paste this repo's link and say: **"Set up codelegate for me."**
-3. It reads [SETUP.md](SETUP.md), asks which agents you want to connect, and walks you through each step with a check after each one. A few steps happen in your browser (signing in, pasting a secret, approving).
+3. It reads [SETUP.md](SETUP.md), asks you three questions once, does the Supabase work itself, and gives you one short card per agent: where to click, what to paste and how to check it works. Only you can do those clicks (signing in, adding the connector, approving). If something fails, it uses [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Prefer doing it yourself? [SETUP.md](SETUP.md) is readable by people too.
 
-If something fails, the assistant uses [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and tells you what it needs. Prefer doing it yourself? [SETUP.md](SETUP.md) is readable by people too.
+**Updating** works the same way: say **"Update codelegate from the repo"**. This repo is the source of truth: the assistant reruns the database file (safe to rerun), redeploys the server, and your agents pick up new rules when you say "update your codelegate skill".
 
 ## What agents get
 
@@ -78,7 +78,7 @@ When something needs an agent's attention (a task waiting, a result or correctio
 
 ## Day to day
 
-Say these in any connected agent (each gets a short standing note at setup so it knows them):
+Say these in any connected agent (setup teaches each one these phrases):
 
 | Say | What happens |
 |---|---|
@@ -86,7 +86,7 @@ Say these in any connected agent (each gets a short standing note at setup so it
 | **catch up** / **catch up on payouts** | The agent reads what others saved and tells you what's new and what needs your answer |
 | **check codelegate tasks** | The agent picks up tasks handed to it and reports back |
 | **hand this to GrokBot** (or Claude, Cursor…) | A task goes to that agent with the full context |
-| **update your codelegate skill** | The agent fetches its latest instructions from your server (Cursor, Codex: "…instructions") |
+| **update your codelegate skill** | The agent fetches its latest rules from your server, which match this repo |
 
 Agents with the codelegate skill also save findings, decisions and finished work on their own.
 
@@ -119,14 +119,14 @@ Other dials, if you want to go further: keep the skill out of agents that never 
 
 ## Agents
 
-| Agent | Kind | Connects with |
-|---|---|---|
-| Claude (web, desktop, mobile) | On demand | Custom connector |
-| Claude Code | On demand | `claude mcp add --transport http` |
-| GrokBot | Wakeable | Custom MCP server (account-wide: every GrokBot can use it); a webhook routine on each GrokBot you want woken |
-| Cursor | On demand | MCP settings or `.cursor/mcp.json` |
-| ChatGPT | On demand | Custom MCP server (Settings → Plugins or Apps) |
-| Codex, others | On demand (wakeable if it has an inbound webhook) | Remote MCP, or `npx mcp-remote` |
+| Agent | Kind | Connects with | Knows the phrases through |
+|---|---|---|---|
+| Claude (web, desktop, mobile) | On demand | Custom connector | The codelegate skill |
+| Claude Code | On demand | `claude mcp add --transport http` | The codelegate skill |
+| GrokBot | Wakeable | Custom MCP server (account-wide: every Bot can use it); a webhook routine on the Bot you want woken | Skill on the main Bot, a shared fact for every Bot |
+| ChatGPT | On demand | Custom MCP server (Settings → Plugins or Apps) | A paragraph in custom instructions |
+| Cursor | On demand | MCP settings or `.cursor/mcp.json` | A rules file |
+| Codex, others | On demand (wakeable if it has an inbound webhook) | Remote MCP, or `npx mcp-remote` | `AGENTS.md` or standing instructions |
 
 ## Security
 
@@ -147,9 +147,9 @@ codelegate is for people who want handoffs and memory between cloud and desktop 
 ## Repository
 
 ```
-supabase/migrations/   the database schema (three files, applied in order)
+supabase/migrations/   the whole database in one file, safe to rerun
 supabase/functions/    the MCP server (Deno, Supabase Edge Function)
-skills/                each agent's standing rules (served by the server too)
+skills/                each agent's rules and setup texts (the server serves the skills)
 scripts/smoke-test.mjs end-to-end check of a deployed server
 SETUP.md               the setup playbook your AI assistant follows
 TROUBLESHOOTING.md     symptoms, causes, fixes

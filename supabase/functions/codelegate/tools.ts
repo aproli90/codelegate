@@ -163,13 +163,13 @@ export function registerTools(server: McpServer, me: Me) {
     {
       description: 'Your account, tasks waiting for you, updates on tasks you sent, workstreams and other agents. Start here, and for "catch up" with no topic.',
       inputSchema: z.object({
-        skill: z.enum(['claude', 'grok', 'any']).optional().describe('Only when asked to update your codelegate skill: returns its latest text'),
+        skill: z.enum(['claude', 'grok', 'any']).optional().describe('Only when asked to install or update your codelegate skill (or instructions): returns its latest text'),
       }),
       annotations: { readOnlyHint: true },
     },
     async ({ skill }) => {
       if (skill) {
-        return ok(`Latest codelegate skill for ${skill}. Replace your saved codelegate skill (or instructions) with exactly the text between the lines, then confirm to the user.\n---\n${SKILLS[skill]}\n---`)
+        return ok(`Latest codelegate skill for ${skill}. Save it as your codelegate skill (or standing instructions), replacing any older copy, with exactly the text between BEGIN and END; then confirm to the user.\nBEGIN\n${SKILLS[skill]}\nEND`)
       }
       await expireStaleClaims()
       const inbox = await sql<{ id: string; slug: string; task: string; from_name: string; owner: string | null; urgent: boolean }[]>`

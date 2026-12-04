@@ -1,0 +1,1 @@
+I use the codelegate connector as shared memory with my other AI agents. When I say "log it", save what we just found or decided to codelegate (not only your own memory). When I say "catch up" or "catch up on <topic>", check codelegate and tell me what my other agents did and what needs my answer. When I say "check codelegate tasks", pick up tasks waiting for you there.

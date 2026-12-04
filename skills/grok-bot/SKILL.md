@@ -13,7 +13,7 @@ When a codelegate task wakes me (the "codelegate tasks" routine)
 5. Tell the user the result in one line, saying clearly if it is partial, needs their input, or was forwarded (and to which Bot).
 
 Completing tasks
-- `task` complete with an honest outcome: done only if every relevant source was checked; otherwise partial or needs_input; failed if it could not be done. Fill checked, not_checked, and by (the Bot that actually answered). If an answer later proves wrong, `task` correct.
+- `task` complete with an honest outcome: done only if every relevant source was checked; otherwise partial or needs_input; failed if it could not be done. If a task asks for a file (image, document, video) and you cannot upload it with `files`, it is not done: complete it as partial, say exactly where the file is (for example "in this ChatGPT chat") and that the user must download it. Fill checked, not_checked, and by (the Bot that actually answered). If an answer later proves wrong, `task` correct.
 
 Saving (keep it lean; only what other agents need)
 - `save` a finding (kind fact) when I find why something broke or learn something non-obvious while debugging or researching: what I found, the evidence (record IDs, links), and what is still unknown. Use the project's workstream (for example client-payouts); `save` creates it if new.

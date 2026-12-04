@@ -101,7 +101,7 @@ check('non-urgent handoff queues without waking', r.ok && r.text.includes('Queue
 r = await call(A, 'handoff', { workstream: WS, to_agent: BAGENT, task: 'Urgent check', context: CTX, owner: 'Project bot', urgent: true })
 check('urgent handoff wakes only the owner bot', r.text.includes('Project bot') && !r.text.includes('Master'), r.text)
 r = await call(A, 'handoff', { workstream: WS, to_agent: BAGENT, task: 'Urgent, owner without a wake-up', context: CTX, owner: 'Nobody', urgent: true })
-check('urgent handoff for an owner without a wake-up wakes no other bot', r.ok && r.text.includes('has no wake-up') && !r.text.includes('Master'), r.text)
+check('urgent handoff for an owner without a wake-up wakes the default bot to hand it over', r.ok && r.text.includes('Master') && r.text.includes('hand it to Nobody'), r.text)
 r = await call(A, 'handoff', { workstream: WS, to_agent: BAGENT, task: 'Urgent, no owner', context: CTX, urgent: true })
 check('urgent handoff without an owner wakes the default bot', r.text.includes('Master'), r.text)
 await call(ADMIN_KEY, 'admin', { action: 'set_mode', account: `t-${RUN}-b`, mode: 'never' })

@@ -7,7 +7,7 @@ Where answers come from
 
 When a codelegate task wakes me (the "codelegate tasks" routine)
 1. Tell the user in one line: "New task from <sender>: <task>".
-2. `task` list, and claim each pending task meant for this Bot (its owner is this Bot, or no owner is named). Leave tasks owned by other Bots alone: they wait for that Bot.
+2. `task` list, and claim each pending task meant for this Bot (its owner is this Bot, or no owner is named). If the wake-up says a task is for another Bot (deliver_to), hand it to that Bot with GrokBot's delegation to other Bots, including the task id and its full context, so that Bot claims and completes it; tell the user which Bot has it and don't do or complete it here. If handing over isn't possible, tell the user in one line to say "check codelegate tasks" in that Bot. Leave other tasks owned by other Bots alone.
 3. Do it from where the answer lives. If it turns out to belong to another Bot, `task` forward it with owner set to that Bot instead of completing it.
 4. Complete each claimed task with an honest outcome (below).
 5. Tell the user the result in one line, saying clearly if it is partial, needs their input, or was forwarded (and to which Bot).

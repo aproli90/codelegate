@@ -70,7 +70,7 @@ Find the symptom, apply the fix, then rerun the check from [SETUP.md](SETUP.md) 
 |---|---|---|
 | Handoff says "Queued" even though it was urgent | `urgent` was not set, or no wake-up is registered for that agent | Ask the agent to mark it urgent; `status` lists wakeable Bots per account |
 | "not woken (no wake-up set for that agent, or its wake-ups are off)" | No Bot registered for that account, or its wake mode is `never` | Register one with `set_wake` (Step 5, GrokBot), or change the mode with `set_mode` |
-| "<Bot> has no wake-up, so nothing was woken" | The task names an owner Bot that has no routine registered | Expected: another Bot cannot answer for it. Say "check codelegate tasks" in that Bot, or give it a routine and `set_wake` |
+| "woke …/<main Bot> to hand it to <Bot> (no wake-up of its own)" | The task's owner Bot has no routine, so the main Bot was woken to pass it on | Expected. If the main Bot can't hand it over, it tells you to say "check codelegate tasks" in that Bot. A Bot that gets urgent tasks often can have its own routine (optional) |
 | The wrong Bot woke | The task named no `owner`, so the default Bot woke | Name the owning Bot exactly; `admin` → `list` shows registered names. A woken Bot that finds the task belongs elsewhere forwards it |
 | Wake result `HTTP 401` | Wrong or regenerated routine key | Copy the key again from the routine panel; `set_wake` again (it replaces the old one) |
 | Wake result `HTTP 404` | Routine deleted or URL changed | Recreate the routine; `set_wake` with the new URL |

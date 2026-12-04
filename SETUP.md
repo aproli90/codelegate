@@ -111,7 +111,7 @@ Only Bots with the skill save findings and decisions without being asked. Every 
 > 5. In the same Bot, send: **Create this routine, exactly as written:** followed by the text of [`skills/grok-bot/ROUTINE.md`](skills/grok-bot/ROUTINE.md), **and show me its webhook URL, not its key.**
 > 6. Open that routine's panel in GrokBot, copy its **webhook key**, and paste the URL and key here. (The Bot cannot read its own key.)
 
-Then register it: `select codelegate.set_wake('grok-main', '<main Bot name>', '<webhook URL>', '<webhook key>', true);` (`true` makes it the default Bot), or the `admin` tool with action `set_wake`. Use the Bot's exact name: tasks whose `owner` matches it wake it. For wake mode `always` or `never` instead of `urgent`: `update codelegate.participants set wake_mode = '<mode>' where name = 'grok-main';`. **Check:** the Bot's `status` reply lists the Bot under Agents with "woken for urgent tasks".
+Then register it: `select codelegate.set_wake('grok-main', '<main Bot name>', '<webhook URL>', '<webhook key>', true);` (`true` makes it the default Bot). Urgent tasks for a Bot without its own routine wake this main Bot, which hands them over, so other Bots need no routine; one that gets urgent tasks often can have its own (optional, same steps in that Bot, with `false`), or the `admin` tool with action `set_wake`. Use the Bot's exact name: tasks whose `owner` matches it wake it. For wake mode `always` or `never` instead of `urgent`: `update codelegate.participants set wake_mode = '<mode>' where name = 'grok-main';`. **Check:** the Bot's `status` reply lists the Bot under Agents with "woken for urgent tasks".
 
 ### ChatGPT
 

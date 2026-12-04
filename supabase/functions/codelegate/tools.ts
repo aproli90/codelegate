@@ -26,7 +26,7 @@ const ENTRY_PREVIEW = 400
 // Bump SERVER_VERSION on every release. Bump SCHEMA_VERSION (and codelegate.schema_version() in the
 // database file) when the server needs something new in the database; until the database file is run
 // again, every reply carries a notice saying so, and nothing else changes.
-export const SERVER_VERSION = '1.3.1'
+export const SERVER_VERSION = '1.4.0'
 const SCHEMA_VERSION = 2
 let dbSchema = 0
 async function schemaBehind(): Promise<boolean> {
@@ -90,8 +90,8 @@ const expireStaleClaims = () =>
 // Waking a bot, per the receiving account's wake_mode (never | urgent | always):
 // the bot named as owner, or the account's default bot when no owner is named. One POST, one run.
 // ---------------------------------------------------------------------------
-async function wakeFor(handoffId: string, toAgent: string, toAccount: string | null, owner: string | null, urgent: boolean, payload: object) {
-  const bots = await sql<{ id: string; name: string; account: string }[]>`
+async function wakeFor(handoffId: string, toAgent: string, toAccount: string | null, owner: string | null, urgent: boolean, payload: object, relayOk = true) {
+  let bots = await sql<{ id: string; name: string; account: string }[]>`
     select distinct on (p.id) b.id, b.name, p.name as account
       from codelegate.participants p
       join codelegate.bots b on b.participant_id = p.id
@@ -99,10 +99,29 @@ async function wakeFor(handoffId: string, toAgent: string, toAccount: string | n
        and (p.wake_mode = 'always' or (p.wake_mode = 'urgent' and ${urgent}))
        and (case when ${owner}::text is null then b.is_default else lower(b.name) = lower(${owner}) end)
      order by p.id`
-  // A named owner without its own wake-up is not answered by waking another bot: a bot's run
-  // cannot see or message its sibling bots, so the task waits for the owner instead.
-  if (!bots.length && owner && urgent) return `${owner} has no wake-up, so nothing was woken; it is picked up when someone says "check codelegate tasks" in ${owner}`
+  // A named owner without a wake-up of its own: wake the account's default bot instead, which hands
+  // the task to the owner (wake-ups per bot are optional).
+  let relay = ''
+  if (!bots.length && owner && relayOk) {
+    bots = await sql<{ id: string; name: string; account: string }[]>`
+      select distinct on (p.id) b.id, b.name, p.name as account
+        from codelegate.participants p
+        join codelegate.bots b on b.participant_id = p.id
+       where p.active and p.agent = ${toAgent} and (${toAccount}::uuid is null or p.id = ${toAccount}::uuid)
+         and (p.wake_mode = 'always' or (p.wake_mode = 'urgent' and ${urgent})) and b.is_default
+       order by p.id`
+    if (bots.length) {
+      relay = owner
+      payload = {
+        ...payload,
+        deliver_to: owner,
+        instructions: `This task is for ${owner}, which has no wake-up of its own. Hand it to ${owner} (with the task id and full context) and tell the user; don't do it yourself.`,
+      }
+    }
+  }
+  if (!bots.length && owner && urgent) return `${owner} has no wake-up and no default bot could be woken; it is picked up when someone says "check codelegate tasks" in ${owner}`
   if (!bots.length) return urgent ? 'no wake-up set for that agent, or its wake-ups are off' : ''
+  const via = relay ? ` to hand it to ${relay} (no wake-up of its own)` : ''
   const out: string[] = []
   for (const b of bots) {
     const t = await sql<{ url: string; key: string }[]>`select url, key from codelegate.wake_target(${b.id})`
@@ -113,9 +132,9 @@ async function wakeFor(handoffId: string, toAgent: string, toAccount: string | n
         body: JSON.stringify({ ...payload, bot: b.name }),
         signal: AbortSignal.timeout(8000),
       })
-      out.push(res.ok ? `woke ${b.account}/${b.name}` : `${b.account}/${b.name}: HTTP ${res.status}`)
+      out.push(res.ok ? `woke ${b.account}/${b.name}${via}` : `${b.account}/${b.name}${via}: HTTP ${res.status}`)
     } catch (e) {
-      out.push(`${b.account}/${b.name}: ${(e as Error).message}`.slice(0, 160))
+      out.push(`${b.account}/${b.name}${via}: ${(e as Error).message}`.slice(0, 200))
     }
   }
   const status = out.join('; ')
@@ -439,7 +458,7 @@ export function registerTools(server: McpServer, me: Me) {
         const w = await wakeFor(a.id, r[0].to_agent, r[0].to_participant, a.owner, r[0].urgent, {
           event: 'task', id: a.id, workstream: r[0].slug, from: r[0].from_name, owner: a.owner, task: r[0].task,
           instructions: 'Use codelegate: task claim, answer from where the answer lives, then task complete with what you checked.',
-        })
+        }, false) // a forward never falls back to the default bot, which may be the one forwarding
         return ok(`Task ${a.id} is back in the queue for ${a.owner}. ` +
           (w.startsWith('woke') ? `Woken now (${w}).` : `It is picked up when ${a.owner} checks codelegate tasks; tell the user to say "check codelegate tasks" there.`))
       }
